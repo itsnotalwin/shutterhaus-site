@@ -85,7 +85,7 @@ function pageHref(id: string): string {
  * stacked words, nav offset from the left, socials pinned right.
  */
 export function header(active: string): string {
-  const wordmark = `<a class="logo" href="${pageHref("home")}" aria-label="SHUTTERHAUS VISUALS | home"><picture><source media="(max-width:759px)" srcset="./brand/wordmark-primary-mobile.svg"><img src="./brand/wordmark-primary.svg" width="361" height="65" alt="SHUTTERHAUS VISUALS" /></picture></a>`;
+  const wordmark = `<a class="logo" href="${pageHref("home")}" aria-label="SHUTTERHAUS VISUALS | home"><picture><source media="(max-width:759px)" srcset="./brand/wordmark-primary-mobile.svg"><img src="./brand/wordmark-primary.svg" width="378" height="68" alt="SHUTTERHAUS VISUALS" /></picture></a>`;
 
   const nav = SITE.nav
     .map(

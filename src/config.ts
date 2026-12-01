@@ -76,17 +76,8 @@ export interface PricingTier {
    * names families has to show a family. Filename, matching src/demo.ts.
    */
   photo?: string;
-  /**
-   * Where the subject sits in the frame, as "x% y%" of the natural image, used
-   * as `object-position` on the card figure.
-   *
-   * Only matters for the landscape card. The portrait cards now use a slot that
-   * matches their own frames, so almost none of their height is cropped and the
-   * focal point has very little to do.
-   */
+  /** Image position for the portrait frames on phone and tablet. */
   focal?: string;
-  /** Subject position in the shared desktop thumbnail slot. */
-  desktopFocal?: string;
   /**
    * The slot shape for this card's photograph, as CSS `aspect-ratio`, e.g.
    * "4 / 5". One 3:2 slot was being applied to four photographs of three

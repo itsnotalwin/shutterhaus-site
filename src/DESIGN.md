@@ -18,8 +18,8 @@ With reduced motion, the completed underline, rules and each selected image appe
 
 ## Sessions and enquiries
 
-Four desktop package cards share aligned 3:2 image frames and price rows. The phone package picker uses each photograph’s existing focal point. Contact places the form beside the introduction on desktop and immediately after it on phones. Prices and package selection flow through the existing pricing and enquiry code. The site uses Alwin’s business email, WhatsApp and form endpoint.
+Four desktop package cards share square, softly toned image mounts and aligned price rows. Each mount shows the full photograph at its original proportions. The phone package picker uses each photograph’s existing focal point. Contact places the form beside the introduction on desktop and immediately after it on phones. Prices and package selection flow through the existing pricing and enquiry code. The site uses Alwin’s business email, WhatsApp and form endpoint.
 
 ## Review evidence
 
-`SCREENSHOT.png` and `SCREENSHOT-MOBILE.png` show the full Home page captured on 27 November 2026 at 1440 × 900 and 390 × 844 viewports. `SCREENSHOT-SESSIONS.png` and `SCREENSHOT-SESSIONS-MOBILE.png` show the desktop package comparison and phone Sessions page captured on 26 November. Browser checks exercise all five public pages, drawer focus, frame bounds, package handoff and collection navigation.
+`SCREENSHOT.png` and `SCREENSHOT-MOBILE.png` show Home captured on 1 December 2026 at 1440 × 900 and 390 × 844 viewports. `SCREENSHOT-SESSIONS.png` and `SCREENSHOT-SESSIONS-MOBILE.png` show the package comparison and phone Sessions page at the same widths. Browser checks exercise all five public pages, wordmark clear space, drawer focus, frame bounds, package handoff and collection navigation.

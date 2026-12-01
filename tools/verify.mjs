@@ -210,8 +210,25 @@ console.log("--- portfolio ---" + JSON.stringify(grid));
 
 check("title set", /shutterhaus/i.test(info.title), info.title);
 check("header renders", info.header);
-const brand = await evaluate(`(() => { const image = document.querySelector('.logo img'); return { src: image?.getAttribute('src'), alt: image?.alt, loaded: image?.naturalWidth > 0 }; })()`);
+const brand = await evaluate(`(() => {
+  const image = document.querySelector('.logo img');
+  return { src: image?.getAttribute('src'), alt: image?.alt, loaded: image?.naturalWidth > 0 };
+})()`);
 check("supplied wordmark renders accessibly", brand.loaded && /wordmark-primary/.test(brand.src) && /SHUTTERHAUS VISUALS/.test(brand.alt), JSON.stringify(brand));
+const wordmarkHasPadding = await evaluate(`(async () => {
+  const image = document.querySelector('.logo img');
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const { width, height } = canvas;
+  const context = canvas.getContext('2d');
+  context.drawImage(image, 0, 0, width, height);
+  const strips = [[0, 0, width, 2], [0, height - 2, width, 2], [0, 0, 2, height], [width - 2, 0, 2, height]];
+  const borderIsClear = strips.every(strip => context.getImageData(...strip).data.every(value => value === 0));
+  return borderIsClear && context.getImageData(2, 2, width - 4, height - 4).data.some(value => value > 0);
+})()`);
+check("desktop wordmark artwork has clear space on all four edges", wordmarkHasPadding);
 const ROUTES = ["Home", "Work", "About", "Sessions", "Contact"];
 check("nav = the five routes", info.nav.join(",") === ROUTES.join(","), info.nav.join(","));
 check("home active by default", info.active === "Home", info.active);
@@ -629,7 +646,7 @@ for (const width of reviewWidths) {
         return { top:r.top, bottom:r.bottom, ratio:r.height ? r.width/r.height : a/b, natural:image.naturalWidth/image.naturalHeight, fit:getComputedStyle(image).objectFit, position:getComputedStyle(image).objectPosition };
       }))()`);
       if (width > 1000) {
-        check(`review services ${width}: all package photos fill one landscape format`, framing.length === 4 && framing.every(fig => fig.fit === 'cover' && Math.abs(fig.ratio - 1.5) < .01));
+        check(`review services ${width}: all four photos are loaded and fit their square frames without cropping`, framing.length === 4 && framing.every(fig => Number.isFinite(fig.natural) && fig.natural > 0 && fig.fit === 'contain' && Math.abs(fig.ratio - 1) < .01));
         check(`review services ${width}: package photo top and bottom edges align`, Math.max(...framing.map(fig => fig.top)) - Math.min(...framing.map(fig => fig.top)) <= 1 && Math.max(...framing.map(fig => fig.bottom)) - Math.min(...framing.map(fig => fig.bottom)) <= 1);
       } else {
         check(`review services ${width}: landscape photos retain their full frame without bands`, [framing[0],framing[2]].every(fig => fig.fit === 'cover' && Math.abs(fig.ratio - fig.natural) < .01));
