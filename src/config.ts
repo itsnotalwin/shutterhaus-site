@@ -68,25 +68,10 @@ export interface PricingTier {
   bullets: string[];
   /** marks the recommended tier in the UI */
   popular?: boolean;
-  /**
-   * Pins the card's photograph instead of rotating the gallery.
-   *
-   * The rotation is fine for three solo portraits, but it sold "Families,
-   * maternity, engagements" with another shot of one woman alone. A tier that
-   * names families has to show a family. Filename, matching src/demo.ts.
-   */
+  /** Pins the session photograph by filename. */
   photo?: string;
-  /** Image position for the portrait frames on phone and tablet. */
+  /** Image position in the session portrait frame. */
   focal?: string;
-  /**
-   * The slot shape for this card's photograph, as CSS `aspect-ratio`, e.g.
-   * "4 / 5". One 3:2 slot was being applied to four photographs of three
-   * different shapes, and a 3:2 slot keeps only 44% of a 2:3 portrait's height —
-   * which is why the tops of heads were being cut off. Matching the slot to the
-   * frame is the whole fix: a 4:5 slot keeps ~83% of a 2:3 portrait.
-   * Omit and the figure falls back to 3 / 2.
-   */
-  ar?: string;
 }
 
 export interface PricingConfig {

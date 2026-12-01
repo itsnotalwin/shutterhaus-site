@@ -6,7 +6,7 @@ export const WORK_EDITS = [
   { key: "on-location", label: "On location", cover: "2-20240718114526-img-0124.jpg", position: "50% 29%", portraitPosition: "50% 64%" },
   { key: "social", label: "Social content", cover: SITE.pricing.tiers.find(t => t.name === "Social")?.photo, position: "50% 0%" },
   { key: "landscapes", label: "Landscapes", cover: "6-img-0161.jpg", position: "50% 50%" },
-  { key: "families", label: "Families", cover: SITE.pricing.tiers.find(t => t.name === "Signature")?.photo, position: "50% 0%" },
+  { key: "families", label: "Families", cover: "54-img-0164.jpg", position: "50% 0%" },
 ] as const;
 
 export type WorkEdit = typeof WORK_EDITS[number];

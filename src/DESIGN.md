@@ -18,8 +18,8 @@ With reduced motion, the completed underline, rules and each selected image appe
 
 ## Sessions and enquiries
 
-Four desktop package cards share square, softly toned image mounts and aligned price rows. Each mount shows the full photograph at its original proportions. The phone package picker uses each photograph’s existing focal point. Contact places the form beside the introduction on desktop and immediately after it on phones. Prices and package selection flow through the existing pricing and enquiry code. The site uses Alwin’s business email, WhatsApp and form endpoint.
+Session photographs use the same edge-to-edge monochrome 4:5 framing as the portrait covers on Work, with a focal point for each shot. Desktop retains four aligned package cards and prices. The phone picker shows one package at a time. Signature is a longer, more planned Essential session with 40 edited photographs and a matching outdoor portrait. The Families collection keeps its original group photo. Contact places the form beside the introduction on desktop and immediately after it on phones. Prices and package selection flow through the existing pricing and enquiry code.
 
 ## Review evidence
 
-`SCREENSHOT.png` and `SCREENSHOT-MOBILE.png` show Home captured on 1 December 2026 at 1440 × 900 and 390 × 844 viewports. `SCREENSHOT-SESSIONS.png` and `SCREENSHOT-SESSIONS-MOBILE.png` show the package comparison and phone Sessions page at the same widths. Browser checks exercise all five public pages, wordmark clear space, drawer focus, frame bounds, package handoff and collection navigation.
+`SCREENSHOT.png` and `SCREENSHOT-MOBILE.png` show Home captured on 1 December 2026 at 1440 × 900 and 390 × 844 viewports. `SCREENSHOT-SESSIONS.png` and `SCREENSHOT-SESSIONS-MOBILE.png` show the updated 4:5 crops on desktop and in the phone picker, captured at the same sizes and date. Browser checks exercise all five public pages, wordmark clear space, drawer focus, frame bounds, package handoff and collection navigation.

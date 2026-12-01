@@ -643,18 +643,11 @@ for (const width of reviewWidths) {
       const framing = await evaluate(`(() => [...document.querySelectorAll('.pkg__fig')].map(fig => {
         const image = fig.querySelector('img'), r = fig.getBoundingClientRect();
         const [a,b=1] = getComputedStyle(fig).aspectRatio.split('/').map(Number);
-        return { top:r.top, bottom:r.bottom, ratio:r.height ? r.width/r.height : a/b, natural:image.naturalWidth/image.naturalHeight, fit:getComputedStyle(image).objectFit, position:getComputedStyle(image).objectPosition };
+        return { top:r.top, bottom:r.bottom, ratio:r.height ? r.width/r.height : a/b, loaded:image.naturalWidth > 0, fit:getComputedStyle(image).objectFit };
       }))()`);
+      check(`review services ${width}: all four photos load in Work's edge-to-edge portrait format`, framing.length === 4 && framing.every(fig => fig.loaded && fig.fit === 'cover' && Math.abs(fig.ratio - .8) < .01));
       if (width > 1000) {
-        check(`review services ${width}: all four photos are loaded and fit their square frames without cropping`, framing.length === 4 && framing.every(fig => Number.isFinite(fig.natural) && fig.natural > 0 && fig.fit === 'contain' && Math.abs(fig.ratio - 1) < .01));
         check(`review services ${width}: package photo top and bottom edges align`, Math.max(...framing.map(fig => fig.top)) - Math.min(...framing.map(fig => fig.top)) <= 1 && Math.max(...framing.map(fig => fig.bottom)) - Math.min(...framing.map(fig => fig.bottom)) <= 1);
-      } else {
-        check(`review services ${width}: landscape photos retain their full frame without bands`, [framing[0],framing[2]].every(fig => fig.fit === 'cover' && Math.abs(fig.ratio - fig.natural) < .01));
-        if (width > 760) {
-          check(`review services ${width}: portraits have room for faces and hands`, [framing[1],framing[3]].every(fig => Math.abs(fig.ratio - .8) < .01));
-          check(`review services ${width}: Essential preserves the top of the portrait`, framing[1].position === '50% 0%');
-          check(`review services ${width}: Social preserves the top of the portrait`, framing[3].position === '50% 0%');
-        }
       }
       if (width <= 760) {
         check(`review services ${width}: recommended package selected`, await evaluate(`document.querySelector('[name="package-view"]:checked')?.value === 'Essential'`));

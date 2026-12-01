@@ -27,8 +27,7 @@ bad frame. Portrait frames only: everything at ratio >= 0.95 is out.
                     30 photos, 15 rows, 0px row spread
 
 RESERVED -- these must never appear on the wall:
-  54-img-0164  the family shot, pinned to the Signature package card on
-               /services (ratio 1.6, landscape)
+  54-img-0164  the Families collection cover (ratio 1.6, landscape)
   55-metal-detector  portrait ratio, but it is the picture of the photographer
                on the About page
 

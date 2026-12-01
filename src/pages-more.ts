@@ -41,24 +41,14 @@ export function aboutPage(photos: Photo[]): string {
   </section>`;
 }
 
-/**
- * The services route.
- *
- * The reference pairs a short intro beside the heading, then three package
- * cards, then a dark "investment" band. That band is the one place the site
- * inverts to black, so it is pulled out of the card grid and rendered as its
- * own full-width section rather than a fourth card.
- */
+/** The four session cards share Work's portrait frames. */
 export function servicesPage(photos: Photo[] = []): string {
   const p = SITE.pricing;
   if (!p.show) return `<section class="page"><div class="empty"><p>Packages coming soon.</p></div></section>`;
 
-  // Each package gets a photograph. `t.photo` pins one by filename; without
-  // it the cards rotate the gallery, which is fine for three solo portraits and
-  // actively wrong for the tier that sells families. A pinned photo the gallery
-  // does not have falls back to the rotation rather than rendering a broken img.
+  // Prefer the configured photograph, then use the existing gallery rotation.
   const shotFor = (t: PricingTier, i: number): Photo | undefined => {
-    if (i > 0 && t.photo) {
+    if (t.photo) {
       const pinned = photos.find((p) => p.filename === t.photo) ?? DEMO_PHOTOS.find((p) => p.filename === t.photo);
       if (pinned) return pinned;
     }
@@ -71,8 +61,12 @@ export function servicesPage(photos: Photo[] = []): string {
   // not behind a separate pricing route (there isn't one).
   const card = (t: PricingTier, i: number): string => {
     const ph = shotFor(t, i + 1);
+    // A landscape source needs more pixels across than the portrait crop shows.
+    const cropScale = ph?.width && ph.height ? Math.max(1, ph.width / ph.height / .8) : 1;
+    const [phone, tablet, desktop, wide] = [100, 46, 23, 347].map(width => Math.ceil(width * cropScale));
+    const sizes = `(max-width: 760px) ${phone}vw, (max-width: 1000px) ${tablet}vw, (max-width: 1536px) ${desktop}vw, ${wide}px`;
     return `<article class="pkg${t.popular ? " pkg--pop" : ""}" data-package="${escapeHtml(t.name)}">
-    ${ph ? `<figure class="pkg__fig${ph.width && ph.height && ph.width > ph.height ? " pkg__fig--landscape" : ""}" style="--focal:${escapeHtml(t.focal ?? "50% 20%")};--photo-ar:${ph.width && ph.height ? `${ph.width} / ${ph.height}` : "16 / 9"}"><picture>${pictureFor(ph.url, "(max-width: 760px) 100vw, (max-width: 1000px) 33vw, (max-width: 1536px) 23vw, 347px", ph.width)}
+    ${ph ? `<figure class="pkg__fig" style="--focal:${escapeHtml(t.focal ?? "50% 28%")}"><picture>${pictureFor(ph.url, sizes, ph.width)}
         <img src="${escapeHtml(bestDerivative(ph.url, "jpg", ph.width))}" alt="${escapeHtml(ph.alt || ph.filename || "")}"
              loading="lazy" decoding="async" /></picture></figure>` : ""}
     <p class="pkg__num"><span>${String(i + 1).padStart(2, "0")} / Session</span><span>${escapeHtml(t.spec.split(" · ")[0])}</span>${
