@@ -300,6 +300,8 @@ for rid, filename, title, description in ROUTES:
         site=SITE,
         ld=ld,
     )
+    if filename == "index.html":
+        html = html.replace('    <meta charset="utf-8" />', '    <meta charset="utf-8" />\n    <meta name="business-profile-verification" content="a7Kt5Hf1r1NNAv5TF40LrA9elRa455ov7n6UlYj4uek">', 1)
     html = "\n".join(line.rstrip() for line in html.splitlines()) + "\n"
     (ROOT / filename).write_text(html, encoding="utf-8")
     written.append((filename, rid, title, description))
