@@ -15,6 +15,12 @@ for(const width of [320,390,430,768,1024,1440,1920]) {
    // Let the intentional image reveal finish before comparing pixels.
    await page.waitForTimeout(300);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${route} overflow`).toBe(true);
+   if (route === 'home') {
+    const portrait = page.locator('.hero__fig img');
+    await expect(portrait).toHaveJSProperty('currentSrc', new URL('gallery/22-img-0239.jpg', page.url()).href);
+    await expect(portrait).toHaveJSProperty('naturalWidth', 2065);
+    await expect(portrait).toHaveJSProperty('naturalHeight', 2400);
+   }
    const images=await page.locator('main img').evaluateAll(images=>images.filter((el:HTMLImageElement)=>!el.closest('[aria-hidden=true]')).map((el:HTMLImageElement)=>({ok:el.naturalWidth>0,alt:el.alt})));
    expect(images.every(i=>i.ok&&i.alt.length>0),`${route} media/alt`).toBe(true);
    const monochrome = await page.locator('main picture img').evaluateAll(photos => photos.every(photo =>

@@ -698,13 +698,10 @@ function cheapestTier(): { name: string; price: number } | null {
 export function homePage(photos: Photo[]): string {
   const visible = photos.filter(photo => photo.visible);
   const hero = visible.find(photo => photo.filename === SITE.heroPhoto) ?? visible[0];
-  // The bundled portrait has a desktop crop with its original subject and an extended setting.
-  const wideCover = hero?.url === "gallery/22-img-0239.jpg"
-    ? `<source media="(min-width: 760px) and (min-aspect-ratio: 6/5)" type="image/webp" srcset="./gallery/22-img-0239-home-landscape.webp" />`
-    : "";
-  const portraitSize = wideCover ? "max(100vw, 86svh)" : "100vw";
-  const image = hero ? `<figure class="hero__fig"><picture>${wideCover}${pictureFor(hero.url, portraitSize, hero.width)}
-    <img src="${escapeHtml(bestDerivative(hero.url, "jpg", hero.width))}" alt="${escapeHtml(hero.alt || "Featured Shutterhaus photograph")}"
+  const windblown = hero?.url === "gallery/22-img-0239.jpg";
+  // The approved portrait gets the full published JPEG at every viewport.
+  const image = hero ? `<figure class="hero__fig${windblown ? " hero__fig--windblown" : ""}"><picture>${windblown ? "" : pictureFor(hero.url, "100vw", hero.width)}
+    <img src="${escapeHtml(windblown ? hero.url : bestDerivative(hero.url, "jpg", hero.width))}" alt="${escapeHtml(hero.alt || "Featured Shutterhaus photograph")}"
       width="${hero.width || 1200}" height="${hero.height || 1600}" decoding="async" loading="eager" fetchpriority="high" />
   </picture></figure>` : "";
 

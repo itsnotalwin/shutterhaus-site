@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 
 // Read-only deployment smoke test. Never submits an enquiry or edits photos.
 const origin = new URL(process.env.LIVE_URL ?? 'https://shutterhausvisuals.co.za/');
@@ -28,6 +29,15 @@ const assets = new Set();
 for (const route of ['index', 'portfolio', 'about', 'services', 'contact', 'admin']) {
   const html = await (await get(`${route}.html`)).text();
   assert.match(html, /<title>[^<]*Shutterhaus/i, `${route}: page title`);
+  if (route === 'index') {
+    const path = 'gallery/22-img-0239.jpg';
+    const hero = html.match(/<figure class="hero__fig\b[^"]*"[^>]*><picture>[\s\S]*?<img[^>]+src="([^"]+)"/);
+    assert.equal(new URL(hero?.[1] ?? '/', origin).pathname, new URL(path, origin).pathname, 'Homepage uses the full portrait');
+    const served = Buffer.from(await (await get(path)).arrayBuffer());
+    const original = await readFile(new URL('../public/' + path, import.meta.url));
+    assert.ok(served.equals(original), 'CDN serves the original JPEG bytes');
+    console.log('PASS full-resolution homepage photograph');
+  }
   if (route !== 'admin') assert.match(html, /<h1[\s>]/, `${route}: pre-rendered heading`);
   if (route === 'contact') assert.match(html, /action="https:\/\/formspree\.io\/f\/xjyklqkp"/, 'Contact endpoint');
   if (route === 'admin') assert.match(html, /noindex/, 'Admin stays out of search');

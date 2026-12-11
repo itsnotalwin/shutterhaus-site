@@ -685,11 +685,11 @@ for (const width of reviewWidths) {
       const layout = await evaluate(`(() => {
         const rect = selector => document.querySelector(selector).getBoundingClientRect();
         const header = rect('.site-header'), photo = rect('.hero__fig'), action = rect('.hero__explore');
-        const source = document.querySelector('.hero__fig img').currentSrc;
+        const cover = document.querySelector('.hero__fig img');
         return {
           overlay: Math.abs(header.top - photo.top) <= 1 && header.bottom < photo.bottom,
           fullBleed: photo.left <= 1 && photo.right >= innerWidth - 1,
-          responsiveSource: source.includes('home-landscape') === matchMedia('(min-width: 760px) and (min-aspect-ratio: 6/5)').matches,
+          originalSource: new URL(cover.currentSrc).pathname.endsWith('/gallery/22-img-0239.jpg') && cover.naturalWidth === 2065 && cover.naturalHeight === 2400,
           fits: action.top >= photo.top && action.bottom <= innerHeight && document.documentElement.scrollHeight <= innerHeight + 1,
           single: document.querySelectorAll('main img').length === 1 && !document.querySelector('footer'),
           toWork: document.querySelector('.hero__explore').getAttribute('href') === './portfolio.html'

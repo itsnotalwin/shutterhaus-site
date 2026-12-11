@@ -139,6 +139,9 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   height: 100%;
 }
 .hero__fig img { object-fit: cover; object-position: 56% 13%; }
+@media (min-width: 760px) and (min-aspect-ratio: 6/5) {
+  .hero__fig--windblown img { object-position: 56% 5%; }
+}
 .hero::after {
   content: "";
   pointer-events: none;
