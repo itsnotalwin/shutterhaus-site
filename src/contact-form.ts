@@ -1,54 +1,89 @@
 import { SITE } from "./config";
-import { escapeHtml } from "./layout";
 
 export function mountContactForm(): () => void {
   const form = document.getElementById("cform") as HTMLFormElement | null;
   const note = document.getElementById("cform-note");
   const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
-  if (!form || !note || !submit) return () => {};
+  const fields = form?.querySelector<HTMLFieldSetElement>(".cform__fields");
+  if (!form || !note || !submit || !fields) return () => {};
+  form.noValidate = true;
   const lifecycle = new AbortController();
   let sending = false;
 
-  // Preselect the package the visitor tapped "Book now" on.
-  //
-  // "Book now" on a tier card links to `contact.html?package=<tier name>`, so
-  // arriving from a card arrives already having chosen that package. Matched
-  // against the select's own options rather than assigning a value outright:
-  // setting an unknown value silently leaves the select on option 0, which
-  // would show "Starter" for someone who tapped "Signature". A no-match is
-  // therefore a no-op, not a wrong answer.
-  //
-  // Runs on arrival; the contact page is not repainted by gallery responses.
-  const draftKey = 'shutterhaus-enquiry-draft-v1';
-  let restored = false;
+  const kind = form.querySelector<HTMLSelectElement>('[name="kind"]')!;
+  const requested = new URLSearchParams(location.search).get("package");
+  const linkedPackage = SITE.pricing.tiers.find(tier => tier.name === requested)?.name;
+  const fieldNames = ["name", "email", "kind", "message"] as const;
+  const draftKey = "shutterhaus-enquiry-draft-v1";
+  const validChoice = (value: unknown) => Array.from(kind.options).some(option => option.value === value);
+  let hasDraft = false;
   try {
-    const saved = JSON.parse(sessionStorage.getItem(draftKey) || 'null');
-    if (saved && Date.now() - saved.at < 24 * 60 * 60 * 1000) {
-      for (const [key,value] of Object.entries(saved.fields)) {
-        const input = form?.elements.namedItem(key) as HTMLInputElement | null;
-        if (input && typeof value === 'string') input.value = value;
+    const draft = JSON.parse(sessionStorage.getItem(draftKey) || "null");
+    if (draft?.fields && Date.now() - draft.at < 24 * 60 * 60 * 1000) {
+      hasDraft = true;
+      for (const key of fieldNames) {
+        const field = form.elements.namedItem(key) as HTMLInputElement;
+        const value = draft.fields[key];
+        if (typeof value === "string" && (key !== "kind" || validChoice(value))) field.value = value;
       }
-      restored = true;
     }
-  } catch { /* Storage can be disabled; the live form still works. */ }
-  const saveDraft = () => {
-    const fields: Record<string,string> = {};
-    for (const key of ['name','email','kind','message']) {
-      fields[key] = (form?.elements.namedItem(key) as HTMLInputElement | null)?.value ?? '';
-    }
-    try { sessionStorage.setItem(draftKey, JSON.stringify({at:Date.now(), fields})); } catch { /* optional */ }
-  };
-  const clearDraft = () => { try { sessionStorage.removeItem(draftKey); } catch { /* optional */ } };
-  form.addEventListener('input', saveDraft, { signal: lifecycle.signal });
-  form.addEventListener('change', saveDraft, { signal: lifecycle.signal });
-  const wanted = new URLSearchParams(location.search).get("package");
-  const kind = document.getElementById("cform-kind") as HTMLSelectElement | null;
-  if (wanted && kind) {
-    const hit = Array.from(kind.options).find((o) => o.value === wanted);
-    if (hit && !restored) kind.value = wanted;
-  }
+  } catch { /* Storage can be disabled. */ }
 
-  form?.addEventListener("submit", async (e) => {
+  const saveDraft = () => {
+    const values: Record<string, string> = {};
+    for (const key of fieldNames) values[key] = (form.elements.namedItem(key) as HTMLInputElement).value;
+    try { sessionStorage.setItem(draftKey, JSON.stringify({ at: Date.now(), fields: values })); } catch { /* optional */ }
+  };
+  // A fresh session link wins. A reload of this history entry keeps a later
+  // choice the visitor made in the form, even when the URL still names the original.
+  if (linkedPackage) {
+    const entry = history.state?.enquiryChoice;
+    kind.value = entry?.requested === linkedPackage && validChoice(entry.value) ? entry.value : linkedPackage;
+    if (hasDraft) saveDraft();
+  }
+  const rememberChoice = () => {
+    if (!linkedPackage) return;
+    history.replaceState({ ...history.state, enquiryChoice: { requested: linkedPackage, value: kind.value } }, "");
+  };
+  const clearDraft = () => {
+    try { sessionStorage.removeItem(draftKey); } catch { /* optional */ }
+    if (history.state?.enquiryChoice) history.replaceState({ ...history.state, enquiryChoice: null }, "");
+  };
+  const emailHref = () => {
+    const field = (key: string) => (form.elements.namedItem(key) as HTMLInputElement).value.trim();
+    const subject = kind.value === "Not sure yet" ? "Photography enquiry" : `Enquiry — ${kind.value}`;
+    const body = `${field("message")}\n\n— ${field("name")} (${field("email")})`;
+    return `mailto:${SITE.contact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+  const showEmailLink = (message: string, label: string) => {
+    const link = document.createElement("a");
+    link.textContent = label;
+    link.href = emailHref();
+    note.replaceChildren(message, link);
+  };
+  const clearFieldError = (field: Element) => {
+    field.removeAttribute("aria-invalid");
+    field.removeAttribute("aria-describedby");
+  };
+  const showFieldError = (field: HTMLElement | null, message: string) => {
+    note.textContent = message;
+    field?.setAttribute("aria-invalid", "true");
+    field?.setAttribute("aria-describedby", note.id);
+    field?.focus();
+  };
+  form.addEventListener('input', event => {
+    saveDraft();
+    const fallback = note.querySelector("a");
+    if (fallback) fallback.href = emailHref();
+    const field = event.target;
+    if (!(field instanceof Element) || !field.hasAttribute("aria-invalid")) return;
+    clearFieldError(field);
+    note.textContent = "";
+  }, { signal: lifecycle.signal });
+  kind.addEventListener("change", rememberChoice, { signal: lifecycle.signal });
+  form.addEventListener("change", saveDraft, { signal: lifecycle.signal });
+
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (sending) return;
     const fd = new FormData(form);
@@ -65,19 +100,17 @@ export function mountContactForm(): () => void {
       return;
     }
 
-    form.querySelectorAll("[aria-invalid]").forEach(field => field.removeAttribute("aria-invalid"));
+    form.querySelectorAll("[aria-invalid]").forEach(clearFieldError);
     if (!get("name") || !get("email") || !get("message")) {
-      if (note) note.textContent = "Please fill in name, email and message.";
       const missing = ["name", "email", "message"].find((key) => !get(key));
-      const field = form.querySelector<HTMLElement>(`[name="${missing}"]`); field?.setAttribute("aria-invalid", "true"); field?.focus();
+      showFieldError(form.querySelector<HTMLElement>(`[name="${missing}"]`), "Please fill in name, email and message.");
       return;
     }
 
     // Reject malformed addresses. Domain spelling and delivery are the server's
     // job; this only rejects things that are definitely not addresses.
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(get("email"))) {
-      if (note) note.textContent = "That email address doesn't look right. Check it?";
-      const field = form.querySelector<HTMLElement>('[name="email"]'); field?.setAttribute("aria-invalid", "true"); field?.focus();
+      showFieldError(form.querySelector<HTMLElement>('[name="email"]'), "That email address doesn't look right. Check it?");
       return;
     }
 
@@ -87,11 +120,10 @@ export function mountContactForm(): () => void {
       saveDraft();
       sending = true;
       form.setAttribute("aria-busy", "true");
-      if (submit) {
-        submit.disabled = true;
-        submit.textContent = "Sending…";
-      }
-      if (note) note.textContent = "Sending your message…";
+      fields.disabled = true;
+      submit.disabled = true;
+      submit.textContent = "Sending…";
+      note.textContent = "Sending your message…";
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 15000);
       try {
@@ -103,35 +135,28 @@ export function mountContactForm(): () => void {
         });
         if (lifecycle.signal.aborted) return;
         if (!res.ok) throw new Error(`form endpoint ${res.status}`);
-        if (note) note.textContent = "Thanks, got it. I'll reply shortly.";
+        note.textContent = "Thanks, got it. I'll reply shortly.";
         form.reset();
         clearDraft();
         return;
       } catch {
         if (lifecycle.signal.aborted) return;
-        if (note) note.innerHTML = `That didn't send. Your message is saved here. <a href="mailto:${escapeHtml(SITE.contact.email)}">Email me directly</a> or try again.`;
+        showEmailLink("That didn't send. Try again or ", "email this enquiry");
+        note.append(".");
         return;
       } finally {
         clearTimeout(timeout);
         sending = false;
         form.removeAttribute("aria-busy");
-        if (submit) {
-          submit.disabled = false;
-          submit.textContent = "Send message";
-        }
+        fields.disabled = false;
+        submit.disabled = false;
+        submit.textContent = "Send message";
+        if (!lifecycle.signal.aborted && document.activeElement === document.body) note.focus();
       }
     }
 
-    const subject = encodeURIComponent(`Enquiry — ${get("kind")}`);
-    const body = encodeURIComponent(
-      `${get("message")}\n\n— ${get("name")} (${get("email")})`,
-    );
-    location.href = `mailto:${SITE.contact.email}?subject=${subject}&body=${body}`;
-    // Don't promise a hand-off we can't confirm: on a phone with no mail app
-    // this does nothing at all. Show the address so they can copy it instead.
-    if (note) {
-      note.innerHTML = `If nothing opened, email me directly: <a href="mailto:${escapeHtml(SITE.contact.email)}">${escapeHtml(SITE.contact.email)}</a>`;
-    }
+    location.href = emailHref();
+    showEmailLink("If your email app didn’t open, email me at ", SITE.contact.email);
   }, { signal: lifecycle.signal });
   return () => lifecycle.abort();
 }

@@ -20,7 +20,7 @@ export function aboutPage(photos: Photo[]): string {
 
   const fig = shot
     ? `<figure class="about__fig">
-         <picture>${pictureFor(shot.url, "(max-width: 1000px) 100vw, 40vw", shot.width)}
+         <picture>${pictureFor(shot.url, "(max-width: 500px) 90vw, (max-width: 759px) 460px, (max-width: 1536px) 48vw, 640px", shot.width)}
            <img src="${escapeHtml(bestDerivative(shot.url, "jpg", shot.width))}" alt="${escapeHtml(shot.alt || shot.filename || "")}"
                 loading="eager" decoding="async"
                 style="aspect-ratio:${shot.width ?? 1200}/${shot.height ?? 1600}" />
@@ -29,15 +29,17 @@ export function aboutPage(photos: Photo[]): string {
     : `<div class="about__fig about__fig--none" aria-hidden="true"></div>`;
 
   return `<section class="page about">
-    <header class="editorial-intro about-intro">
-      <div class="about-story__copy"><p class="eyebrow eyebrow--rule">About</p>
+    <div class="about-intro">
+      <header class="about-heading">
         <h1 class="about__h">Behind<br> the lens.</h1>
         <p class="about-byline">Alwin Newman · Photographer</p>
+      </header>
+      <div class="about-portrait">${fig}</div>
+      <div class="about-story__copy">
         <div class="prose about__prose">${a.body.map(para => `<p>${escapeHtml(para)}</p>`).join("")}</div>
         <a class="cta" href="./contact.html">${escapeHtml(a.cta)} <span aria-hidden="true">→</span></a>
       </div>
-      <div class="about-portrait">${fig}</div>
-    </header>
+    </div>
   </section>`;
 }
 
@@ -55,10 +57,6 @@ export function servicesPage(photos: Photo[] = []): string {
     return photos.length ? photos[i % photos.length] : undefined;
   };
 
-  // `spec` is the compact "30 min · 1 outfit · 1 location" line in config.ts.
-  // It is the only place a client can see Starter and Signature differ by
-  // anything other than prose, so it belongs on the card next to the name —
-  // not behind a separate pricing route (there isn't one).
   const card = (t: PricingTier, i: number): string => {
     const ph = shotFor(t, i + 1);
     // A landscape source needs more pixels across than the portrait crop shows.
@@ -66,45 +64,33 @@ export function servicesPage(photos: Photo[] = []): string {
     const [phone, tablet, desktop, wide] = [100, 46, 23, 347].map(width => Math.ceil(width * cropScale));
     const sizes = `(max-width: 760px) ${phone}vw, (max-width: 1000px) ${tablet}vw, (max-width: 1536px) ${desktop}vw, ${wide}px`;
     return `<article class="pkg${t.popular ? " pkg--pop" : ""}" data-package="${escapeHtml(t.name)}">
+    <div class="pkg__header"><h2 class="pkg__name">${escapeHtml(t.name)}</h2><p class="pkg__price">${escapeHtml(formatPrice(t.price))}</p></div>
+    <div class="pkg__summary"><p class="pkg__spec">${escapeHtml(t.spec)}</p>
+      <span class="pkg__quantity">${t.editedPhotos} edited photos</span>
+      ${t.popular ? '<span class="pkg__flag">Most popular</span>' : ""}</div>
+    <a class="cta cta--line" href="./contact.html?package=${encodeURIComponent(t.name)}">Enquire about ${escapeHtml(t.name)}</a>
     ${ph ? `<figure class="pkg__fig" style="--focal:${escapeHtml(t.focal ?? "50% 28%")}"><picture>${pictureFor(ph.url, sizes, ph.width)}
         <img src="${escapeHtml(bestDerivative(ph.url, "jpg", ph.width))}" alt="${escapeHtml(ph.alt || ph.filename || "")}"
              loading="lazy" decoding="async" /></picture></figure>` : ""}
-    <p class="pkg__num"><span>${String(i + 1).padStart(2, "0")} / Session</span><span>${escapeHtml(t.spec.split(" · ")[0])}</span>${
-      // Real text, not a CSS ::before. Generated content is invisible to screen
-      // readers and to anything reading the DOM, so "most popular" — the one
-      // thing that steers a purchase on this page — was not in the document at
-      // all. It also sat ABOVE the photograph, which pushed the recommended
-      // card's photo ~50px lower than the other three and broke the row.
-      t.popular ? ' <span class="pkg__flag">Most popular</span>' : ""
-    }</p>
-    <h2 class="pkg__name">${escapeHtml(t.name)}</h2>
-    <p class="pkg__spec">${escapeHtml(t.spec)}</p>
     <p class="pkg__desc">${escapeHtml(t.fit)}</p>
     <ul class="pkg__list">
       ${t.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join("")}
     </ul>
-    <p class="pkg__price">${escapeHtml(formatPrice(t.price))}</p>
-    <a class="cta cta--sm" href="./contact.html?package=${encodeURIComponent(t.name)}">Book now</a>
   </article>`;
   };
 
   return `<section class="page services">
     <header class="shead">
-      <p class="eyebrow eyebrow--rule">Sessions</p>
-      <h1 class="shead__h">Book a<br> session.</h1>
-      <div class="shead__col"><p class="shead__p">${escapeHtml(p.intro)}</p>
-      <a class="cta cta--line" href="./contact.html">Make an enquiry</a></div>
+      <h1 class="shead__h">Book a session.</h1>
+      <p class="shead__p">${escapeHtml(p.intro)}</p>
     </header>
-    <div class="section-label"><h2>Choose your session.</h2><span>Packages / ZAR</span></div>
-    <fieldset class="package-picker"><legend>Choose your session</legend>${p.tiers.map(t => `<label><input type="radio" name="package-view" id="package-${escapeHtml(t.name.toLowerCase())}" value="${escapeHtml(t.name)}"${t.popular ? ' checked' : ''} /><span>${escapeHtml(t.name)}</span></label>`).join("")}</fieldset>
+    <div class="section-label"><h2>Choose your session</h2><span>ZAR</span></div>
+    <fieldset class="package-picker"><legend>Choose your session</legend>${p.tiers.map(t => `<label><input type="radio" name="package-view" id="package-${escapeHtml(t.name.toLowerCase())}" value="${escapeHtml(t.name)}"${t.popular ? ' checked' : ''} /><span class="package-picker__choice"><span>${escapeHtml(t.name)}</span><span class="package-picker__price">${escapeHtml(formatPrice(t.price))} · ${escapeHtml(t.spec.split(" · ")[0])}</span></span></label>`).join("")}</fieldset>
     <div class="pkgrow">${p.tiers.map(card).join("")}</div>
 
     <section class="invest">
-      <div class="invest__col">
-        <p class="invest__label">Investment</p>
-        <h2 class="invest__h">Quality over quantity.</h2>
-      </div>
-      <p class="invest__p">${escapeHtml(p.depositNote)}</p>
+      <h2 class="invest__h">Booking deposit</h2>
+      <div><p class="invest__p">${escapeHtml(p.depositNote)}</p><a class="cta cta--line" href="./contact.html">Ask about a session</a></div>
     </section>
 
     <div class="sterms">
@@ -128,14 +114,6 @@ export function servicesPage(photos: Photo[] = []): string {
   </section>`;
 }
 
-/**
- * The contact route.
- *
- * Reference layout: heading + invitation on the left, the form below it, a
- * detail list (location / email / phone) with icons, and a photograph on the
- * right. The form is the SAME markup and the same `#cform` id as before, so
- * the Formspree wiring in main.ts and tools/prove-contact.mjs is untouched.
- */
 /**
  * Spam trap for the contact form.
  *
@@ -167,50 +145,41 @@ const HONEYPOT_FIELD =
 
 export function contactPage(_photos: Photo[] = []): string {
   const c = SITE.contact;
-  const p0 = SITE.pricing;
-  /*
-   * The package names lead the "What do you need?" list and are generated from
-   * the pricing config, so "Book now" on a tier card can preselect exactly that
-   * tier. They were absent before: the list held only generic descriptions, so
-   * a visitor who tapped "Book now" on Signature still had to re-state the
-   * package by hand, which is the part they had just decided. The generic
-   * "Something else" is the only non-package option left. The generic list
-   * (Mini session / Portrait / Couples / Social content) was kept alongside the
-   * packages at first and Alwin read the result as a duplicated menu, which it
-   * was: "Social content" sat directly above "Social package", and "Portrait"
-   * duplicated what Starter is. The packages ARE the choices now.
-   */
-  // Built from the social config, not from contact.phone, which no longer
-  // exists. The number is the only thing WhatsApp needs and it is not shown.
+  const pricing = SITE.pricing;
   const wa = SITE.social.find((x) => x.id === "whatsapp")?.url ?? "";
-
 
   return `<section class="page contact">
     <div class="contact__col">
       <div class="contact__main">
-        <p class="eyebrow eyebrow--rule">Contact</p>
         <h1 class="contact__h">Let’s work<br> together.</h1>
-        <p class="contact__p">Have a project, session or idea in mind? Tell me what you’re thinking.</p>
+        <p class="contact__p">Tell me what you have in mind and which dates suit you. I’ll check availability with you. Your booking deposit secures the date.</p>
+        <div class="contact__channels">
+          <a href="mailto:${escapeHtml(c.email)}">${icon("mail",18)}<span>${escapeHtml(c.email)}</span></a>
+          ${wa ? `<a href="${escapeHtml(wa)}" target="_blank" rel="noopener">${icon("whatsapp",18)}WhatsApp</a>` : ""}
+        </div>
       </div>
       <div class="contact__form-panel">
-        <form class="cform" id="cform" action="${escapeHtml(c.formEndpoint)}" method="post" novalidate>
-          <label class="field"><input name="name" type="text" required autocomplete="name" placeholder=" " /><span>Name</span></label>
-          <label class="field"><input name="email" type="email" required autocomplete="email" placeholder=" " /><span>Email</span></label>
-          <label class="field field--select"><span>Session</span><select name="kind" id="cform-kind">
-            ${p0.tiers.map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)} package (${escapeHtml(formatPrice(t.price))})</option>`).join("")}
-            <option value="Something else">Something else</option>
-          </select></label>
-          <label class="field"><textarea name="message" rows="4" required placeholder=" "></textarea><span>Message</span></label>
-          ${HONEYPOT_FIELD}
-          <button type="submit">Send message</button>
-          <p class="cform__note dim" id="cform-note" role="status" aria-live="polite" tabindex="-1"></p>
-        </form>
+        <div>
+          <form class="cform" id="cform" action="${escapeHtml(c.formEndpoint)}" method="post">
+            <fieldset class="cform__fields" aria-label="Enquiry details">
+              <label class="field field--half"><span>Name</span><input name="name" type="text" required autocomplete="name" /></label>
+              <label class="field field--half"><span>Email</span><input name="email" type="email" required autocomplete="email" /></label>
+              <label class="field field--select"><span id="cform-kind-label">Session</span><select name="kind" id="cform-kind" aria-labelledby="cform-kind-label">
+                <option value="Not sure yet">Not sure yet</option>
+                ${pricing.tiers.map(t => `<option value="${escapeHtml(t.name)}">${escapeHtml(t.name)} package (${escapeHtml(formatPrice(t.price))})</option>`).join("")}
+                <option value="Something else">Something else</option>
+              </select></label>
+              <label class="field"><span>Message</span><textarea name="message" rows="4" required></textarea></label>
+              ${HONEYPOT_FIELD}
+            </fieldset>
+            <button type="submit">Send message</button>
+          </form>
+          <p class="cform__note" id="cform-note" tabindex="-1" role="status" aria-atomic="true"></p>
+        </div>
       </div>
       <div class="contact__details">
-        <a href="mailto:${escapeHtml(c.email)}">${icon("mail",20)}<span>${escapeHtml(c.email)}</span></a>
         <p><span class="detail-label">Location</span>${escapeHtml(c.location)}</p>
         <p><span class="detail-label">Hours</span>${escapeHtml(c.hours)}</p>
-        ${wa ? `<a href="${escapeHtml(wa)}" target="_blank" rel="noopener">${icon("whatsapp",20)}<span>WhatsApp</span></a>` : ""}
       </div>
     </div>
   </section>`;

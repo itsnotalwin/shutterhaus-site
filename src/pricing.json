@@ -10,8 +10,8 @@
       "spec": "30 min · 1 outfit · 1 location",
       "photo": "56-img-0126.jpg",
       "focal": "50% 50%",
+      "editedPhotos": 15,
       "bullets": [
-        "15 edited photos",
         "Private online gallery",
         "Clothing guide and location suggestions",
         "High-res and web-optimised downloads"
@@ -24,8 +24,8 @@
       "spec": "60 min · 2 outfits · 1–2 locations",
       "photo": "19-img-0198-3.jpg",
       "focal": "50% 0%",
+      "editedPhotos": 20,
       "bullets": [
-        "20 edited photos",
         "Private online gallery (90-day access)",
         "Clothing guide, location scouting, shot list"
       ],
@@ -38,8 +38,8 @@
       "spec": "90 min · 2–3 outfits · multiple locations",
       "photo": "23-img-0240.jpg",
       "focal": "50% 24%",
+      "editedPhotos": 40,
       "bullets": [
-        "40 edited photos",
         "Private online gallery (90-day access)",
         "Full prep: clothing guide, shot list and location scouting"
       ]
@@ -51,8 +51,8 @@
       "spec": "90 min · 2 outfits · 1 location",
       "photo": "20-img-0202.jpg",
       "focal": "50% 0%",
+      "editedPhotos": 40,
       "bullets": [
-        "40 edited photos",
         "Private online gallery (90-day access)",
         "10-image preview within 48 hours",
         "High-res and web-optimised downloads",

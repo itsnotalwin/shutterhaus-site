@@ -17,6 +17,9 @@ for(const width of [320,390,430,768,1024,1440,1920]) {
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${route} overflow`).toBe(true);
    const images=await page.locator('main img').evaluateAll(images=>images.filter((el:HTMLImageElement)=>!el.closest('[aria-hidden=true]')).map((el:HTMLImageElement)=>({ok:el.naturalWidth>0,alt:el.alt})));
    expect(images.every(i=>i.ok&&i.alt.length>0),`${route} media/alt`).toBe(true);
+   const monochrome = await page.locator('main picture img').evaluateAll(photos => photos.every(photo =>
+     getComputedStyle(photo).filter === 'grayscale(1)' && getComputedStyle(photo.closest('picture')!).filter === 'none'));
+   expect(monochrome, route + ' photograph treatment').toBe(true);
    const clipped=await page.locator('h1,h2,.cta,.cform input,.cform select').evaluateAll(els=>els.filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>el.textContent));
    expect(clipped,`${route} clipped text`).toEqual([]);
    const canonical=route==='home'?'https://shutterhausvisuals.co.za/':`https://shutterhausvisuals.co.za/${route}.html`;
@@ -36,9 +39,8 @@ for(const width of [320,390,430,768,1024,1440,1920]) {
 test('real pinned sources, gallery order and package facts survive',async({page})=>{
  await page.goto('/');
  await expect(page.locator('.hero__fig img')).toHaveAttribute('src',/22-img-0239/);
- await expect(page.locator('.hstrip__item')).toHaveCount(4);
- const homeSources=await page.locator('.hstrip__item img').evaluateAll(images=>images.map((el:HTMLImageElement)=>el.dataset.filename));
- expect(new Set(homeSources).size).toBe(4);
+ await expect(page.locator('main img')).toHaveCount(1);
+ await expect(page.locator('footer')).toHaveCount(0);
  await page.goto('/about.html');
  await expect(page.locator('.about__fig img')).toHaveAttribute('src',/55-metal-detector/);
  await page.goto('/portfolio.html');
@@ -49,7 +51,8 @@ test('real pinned sources, gallery order and package facts survive',async({page}
  expect(current).toEqual(expected);
  await page.goto('/services.html');
  expect(await page.locator('.pkg__price').allTextContents()).toEqual(['R800','R2,000','R2,500','R3,500']);
- expect(await page.locator('.pkg__list li').count()).toBe(15);
+ expect(await page.locator('.pkg__quantity').allTextContents()).toEqual(['15 edited photos','20 edited photos','40 edited photos','40 edited photos']);
+ expect(await page.locator('.pkg__list li').count()).toBe(11);
  await expect(page.locator('.terms li')).toHaveCount(6);
  await expect(page.locator('.addons li')).toHaveCount(5);
 });
@@ -58,8 +61,8 @@ test('reduced motion, self-hosted type and signed-out admin gate',async({page})=
  await page.emulateMedia({reducedMotion:'reduce'});
  await page.goto('/');
  await page.evaluate(()=>document.fonts.ready);
- expect(await page.locator('h1').evaluate(el=>getComputedStyle(el).fontFamily)).toContain('Playfair Display');
- expect(await page.locator('.cell img').first().evaluate(el=>getComputedStyle(el).transitionDuration)).toBe('0s');
+ expect(await page.locator('h1').evaluate(el=>getComputedStyle(el).fontFamily)).toContain('Instrument Serif');
+ expect(await page.locator('.hero__fig img').evaluate(el=>getComputedStyle(el).transitionDuration)).toBe('0s');
  await expect(page.locator('link[href*="fonts.googleapis"]')).toHaveCount(0);
  await page.goto('/admin.html');
  await expect(page.locator('#app')).not.toBeEmpty();
@@ -67,19 +70,10 @@ test('reduced motion, self-hosted type and signed-out admin gate',async({page})=
  await expect(page.locator('#app')).not.toContainText("isn't on the admin allowlist");
 });
 
-test('featured photographs wrap and collection links open real Shutterhaus work', async ({page}) => {
+test('the Home action leads to Work and collection links open real Shutterhaus work', async ({page}) => {
  await page.goto('/');
- const figure = page.locator('.hero__fig');
- const initial = await figure.getAttribute('data-frame');
- const next = page.getByRole('button', {name:'Next featured photograph'});
- const prev = page.getByRole('button', {name:'Previous featured photograph'});
- await prev.focus();
- await prev.press('Enter');
- await expect(page.locator('[data-slide-count]')).toHaveText('06 / 06');
- await expect(figure).not.toHaveAttribute('data-frame', initial!);
- await next.click();
- await expect(figure).toHaveAttribute('data-frame', initial!);
- await expect(page.locator('[data-slide-count]')).toHaveText('01 / 06');
+ await page.getByRole('link', {name: 'Explore the series'}).click();
+ await expect(page).toHaveURL(/portfolio\.html$/);
  for (const label of ['Portraits','On location','Social content','Landscapes','Families']) {
   await page.goto('/portfolio.html');
   await page.locator('.work-tile').filter({hasText:label}).click();
@@ -89,32 +83,23 @@ test('featured photographs wrap and collection links open real Shutterhaus work'
   await expect(photo.locator('img')).toHaveAttribute('src',/gallery/);
   await photo.click();
   await expect(page.locator('.lb')).toBeVisible();
+  await expect(page.locator('.lb__img')).toHaveCSS('filter','grayscale(1)');
   await page.keyboard.press('Escape');
   await expect(photo).toBeFocused();
  }
 });
 
 
-test('a phone shows every Home pick and the complete family group', async ({page}) => {
+test('a short phone viewport fits the homepage portrait and action', async ({page}) => {
  await page.setViewportSize({width: 320, height: 568});
  await page.goto('/');
- const strip = page.locator('.hstrip__grid');
- expect(await strip.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
- const cards = await strip.locator('button').evaluateAll(items => items.map(el => {
-  const r = el.getBoundingClientRect();
-  return {x: r.x, y: r.y, right: r.right, width: r.width};
- }));
- expect(cards).toHaveLength(4);
- expect(cards.every(card => card.x >= 0 && card.right <= 320 && card.width > 0)).toBe(true);
- expect(cards[0].y).toEqual(cards[1].y);
- expect(cards[2].y).toBe(cards[0].y);
- expect(cards[3].y).toBeGreaterThan(cards[0].y);
- await expect(strip.locator('button').last()).toHaveAttribute('data-cover','families');
- const next = page.getByRole('button', {name: 'Next featured photograph'});
- for (let i = 0; i < 4; i++) await next.click();
- const family = page.locator('.hero__fig img');
- await expect(family).toHaveAttribute('src', /54-img-0164/);
- expect(await family.evaluate(el => getComputedStyle(el).objectFit)).toBe('contain');
+ await page.evaluate(() => document.fonts.ready);
+ const photo = (await page.locator('.hero__fig').boundingBox())!;
+ const action = (await page.getByRole('link', {name: 'Explore the series'}).boundingBox())!;
+ expect(photo.width).toBe(320);
+ expect(action.y).toBeGreaterThan(photo.y);
+ expect(action.y + action.height).toBeLessThanOrEqual(568);
+ expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(568);
 });
 
 test('bookmarked collections open the on-location photographs with and without scripting', async ({page,browser}) => {
@@ -144,9 +129,9 @@ test('collection covers preserve the pictured faces on phones and wide screens',
  };
  for (const width of [320, 390, 768, 1440]) {
   await page.setViewportSize({width,height:900});
-  for (const route of ['/', '/portfolio.html']) {
+  for (const route of ['/portfolio.html']) {
    await page.goto(route);
-   const tiles = page.locator('.hstrip__item, .work-tile');
+   const tiles = page.locator('.work-tile');
    await tiles.locator('img').evaluateAll(images => Promise.all(images.map(img => { img.loading = 'eager'; return img.decode(); })));
    const visibleFaces = await tiles.evaluateAll((elements, bounds) => elements.map(el => {
     const id = el.getAttribute('data-cover') || el.getAttribute('data-collection')!;

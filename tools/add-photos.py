@@ -11,7 +11,7 @@ Usage:
     python tools/add-photos.py "C:/path/to/shoot" --dry-run  # don't write
 
 What it does:
-  * resizes so the longest edge is 1800 px, progressive JPEG q82
+  * resizes so the longest edge is 3000 px, progressive JPEG q92
   * refuses files already present (same bytes) so re-runs are safe
   * prints a ready-to-paste git command
   * prints the SQL to seed the metadata rows, ready for the Supabase MCP tool
@@ -29,8 +29,8 @@ from PIL import Image, ImageOps
 
 REPO = Path(__file__).resolve().parent.parent
 GALLERY = REPO / "public" / "gallery"
-MAX_EDGE = 1800
-QUALITY = 82
+MAX_EDGE = 3000
+QUALITY = 92
 IMG_EXT = {".jpg", ".jpeg", ".png", ".webp", ".tif", ".tiff"}
 
 SITE_BASE = "https://itsnotalwin.github.io/shutterhaus-site"

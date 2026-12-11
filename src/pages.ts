@@ -1,7 +1,7 @@
 import { formatPrice } from "./pricing";
 import { escapeHtml } from "./layout";
 import { SITE } from "./config";
-import { WORK_EDITS, belongsToEdit, collectionLink, editCover, frameLabel, type WorkEdit } from "./work-collections";
+import { WORK_EDITS, belongsToEdit, collectionLink, editCover, type WorkEdit } from "./work-collections";
 import type { Photo } from "./types";
 import { PHOTO_ROWS, COMMITTED_ROWS } from "./rows";
 
@@ -558,11 +558,12 @@ export function portfolioPage(photos: Photo[], expanded = false, collection: str
     };
     // Keep the first ten in place when the visitor opens the rest of the work.
     // Desktop keeps its existing continuous, balanced wall.
-    const hasMore = mobileGallery() && displayed.length > 10;
+    const remaining = displayed.length - 10;
+    const hasMore = mobileGallery() && remaining > 0;
     const gallery = hasMore
       ? `${wall(displayed.slice(0, 10))}
         <details class="pf-more"${expanded ? ' open' : ''}>
-          <summary class="pf-more__toggle"><span class="pf-more__label pf-more__closed">Show more images</span><span class="pf-more__label pf-more__open">Show fewer images</span><svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true" focusable="false"><path d="m6 12 10 8 10-8" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
+          <summary class="pf-more__toggle"><span class="pf-more__closed">Show ${remaining} more ${remaining === 1 ? "photograph" : "photographs"}</span><span class="pf-more__open">Show fewer photographs</span><svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true" focusable="false"><path d="m6 12 10 8 10-8" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
           ${wall(displayed.slice(10))}
         </details>`
       : wall(displayed);
@@ -574,12 +575,13 @@ export function portfolioPage(photos: Photo[], expanded = false, collection: str
     );
   }
 
+  const workLead = activeEdit ? undefined : photos.find(photo => photo.visible && photo.filename === "27-img-0297.jpg");
   const covers = WORK_EDITS.map((edit, i) => {
     const p = editCover(edit, ordered, photos);
     if (!p) return "";
-    return `<a class="work-tile" data-collection="${edit.key}" href="${collectionLink(edit)}" ${selectedCoverAttributes(p, edit)}>
-      ${editorialFigure(p, "work-tile__photo", i === 0, (edit.key === "families" || edit.key === "landscapes") ? "(max-width: 759px) 92vw, 30vw" : selectedCoverSizes(WORK_EDITS.length))}
-      <span class="image-label"><small>${String(i + 1).padStart(2, "0")}</small>${edit.label}</span></a>`;
+    return `<a class="work-tile" data-collection="${edit.key}" aria-label="${escapeHtml(edit.label)}" href="${collectionLink(edit)}" ${selectedCoverAttributes(p, edit)}>
+      ${editorialFigure(p, "work-tile__photo", i === 0, (edit.key === "families" || edit.key === "landscapes") ? "(max-width: 759px) 46vw, 30vw" : selectedCoverSizes(WORK_EDITS.length))}
+      <span class="image-label">${edit.label}<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg></span></a>`;
   }).join("");
   // Static hosting cannot filter a query on the server. Fragment targets expose
   // the same curated edit and links to its originals when scripting is off.
@@ -589,16 +591,20 @@ export function portfolioPage(photos: Photo[], expanded = false, collection: str
       <div class="native-edit__photos">${editFrames(edit).map(p => `<a href="${escapeHtml(p.url)}">${editorialFigure(p, "native-edit__frame", false, "(max-width: 759px) 92vw, 24vw")}</a>`).join("")}</div>
     </section>`).join("")}</noscript>` : "";
   return `<section class="page portfolio" data-mobile-layout="${mobileGallery()}">
-    <header class="work-intro">
-      <p class="eyebrow eyebrow--rule">Work</p>
-      <h1 class="phead__h">${activeEdit ? activeEdit.label + "." : "Selected<br> work."}</h1>
-      <p class="phead__p">Portraits, families and creative work, photographed on location across Gauteng.</p>
+    <header class="work-intro${workLead ? " work-intro--featured" : ""}">
+      <div class="work-intro__copy">
+        <h1 class="phead__h">${activeEdit ? activeEdit.label + "." : "Selected work."}</h1>
+        <p class="phead__p">${activeEdit && displayed.length === 1 && displayed[0].alt
+          ? escapeHtml(displayed[0].alt)
+          : "Portraits, families and creative work, photographed on location across Gauteng."}</p>
+      </div>
+      ${editorialFigure(workLead, "work-intro__photo", true, "(max-width: 759px) 92vw, 56vw")}
     </header>
     ${activeEdit
       ? `<nav class="edit-links" aria-label="Work collections"><a href="./portfolio.html">All work</a>${WORK_EDITS.map(edit => `<a href="${collectionLink(edit)}"${activeEdit.key === edit.key ? ' aria-current="page"' : ""}>${edit.label}</a>`).join("")}</nav>`
       : `<nav class="work-index" aria-label="Browse work by collection">${covers}</nav>`}
     ${nativeEdits}
-    <div class="section-label"><h2>${activeEdit ? activeEdit.label : "All photographs"}</h2><span>${displayed.length} ${displayed.length === 1 ? "photograph" : "photographs"}</span></div>
+    <div class="section-label"><h2>${activeEdit ? displayed.length === 1 ? "Featured photograph" : activeEdit.label : "All photographs"}</h2><span>${displayed.length} ${displayed.length === 1 ? "photograph" : "photographs"}</span></div>
     ${displayed.length ? gallery : '<p class="intro-copy">There are no published photographs in this collection yet.</p>'}
     ${pfBand()}
   </section>`;
@@ -631,7 +637,7 @@ export const WALL_MIN_FRAME_PX = 175;
  * break the route's enquiry link. The browser gate checks the destination.
  */
 function pfBand(): string {
-  return homeBand({ eyebrow: "Enquiries", heading: "Book a session.", cta: "Enquire about a session", href: "./contact.html" });
+  return homeBand({ heading: "Book a session.", cta: "Enquire about a session", href: "./contact.html" });
 }
 
 /** The shared empty state — reachable from home and portfolio alike. */
@@ -643,14 +649,13 @@ export function emptyGallery(): string {
 }
 
 /** Full-width photographs on phones; the established two-column desktop strip. */
-export function homeBand(options?: {eyebrow?: string; heading?: string; cta?: string; href?: string}): string {
+export function homeBand(options?: {heading?: string; cta?: string; href?: string}): string {
   const from = cheapestTier();
   const insta = SITE.social.find((x) => x.id === "instagram");
   const names = SITE.pricing.tiers.map((t) => t.name).join(" · ");
   return `<section class="hcta">
       <div class="hcta__grid">
         <div class="hcta__main">
-          <p class="eyebrow">${escapeHtml(options?.eyebrow ?? SITE.services.eyebrow)}</p>
           <h2 class="hcta__h">${escapeHtml(options?.heading ?? SITE.services.heading)}</h2>
         </div>
         <div class="hcta__side">
@@ -690,77 +695,28 @@ function cheapestTier(): { name: string; price: number } | null {
   return [...tiers].sort((a, b) => n(a) - n(b))[0]!;
 }
 
-const HERO_CROPS: Record<string, { ratio: number; position: string }> = {
-  "22-img-0239.jpg": { ratio: 1.03, position: "50% 12%" },
-  "5-img-0086.jpg": { ratio: .70, position: "50% 0%" },
-  "2-20240718114526-img-0124.jpg": { ratio: .82, position: "50% 55%" },
-  "18-img-0043.jpg": { ratio: .77, position: "50% 42%" },
-};
-
-export function homePage(photos: Photo[], _cols: number): string {
-  const h = SITE.home;
+export function homePage(photos: Photo[]): string {
   const visible = photos.filter(photo => photo.visible);
-  const byName = new Map(visible.map(photo => [photo.filename, photo]));
-  const hero = byName.get(SITE.heroPhoto ?? "") ?? visible[0];
-  const pinnedStrip = SITE.homeStrip.map(name => byName.get(name)).filter((photo): photo is Photo => !!photo);
-  const strip = (pinnedStrip.length ? pinnedStrip : visible.filter(photo => photo.id !== hero?.id))
-    .slice(0, SITE.homeGalleryCount);
-  const stripColumns = Math.max(1, Math.min(4, strip.length));
-  const stripSizes = selectedCoverSizes(stripColumns);
-  const byId = new Map(visible.map(photo => [photo.id, photo]));
-  const published = PHOTO_ROWS.flat().map(id => byId.get(id));
-  const candidates = [hero, ...strip, published.find(photo => photo?.filename === "18-img-0043.jpg"), ...published];
-  const slides = [...new Map(candidates.filter((p): p is Photo => !!p).map(p => [p.id, p])).values()].slice(0, 6);
-  const coverSizes = "(max-width: 759px) 92vw, (max-width: 1536px) 47vw, 685px";
-  const coverPicture = (photo: Photo) => {
-    const seatedCrop = photo.url === "gallery/27-img-0297.jpg";
-    const source = seatedCrop
-      ? `<source type="image/webp" sizes="${coverSizes}" srcset="${[520, 960, 1300].map(w => `./gallery/27-img-0297-cover-${w}.webp ${w}w`).join(", ")}" />`
-      : pictureFor(photo.url, coverSizes, photo.width);
-    const crop = photo.filename ? HERO_CROPS[photo.filename] : undefined;
-    const framing = crop ? ` class="hero-photo" style="--photo-ratio:${crop.ratio};--focal:${crop.position}"` : "";
-    return `<picture${framing}>${source}<img src="${escapeHtml(bestDerivative(photo.url, "jpg", photo.width))}" alt="${escapeHtml(photo.alt || photo.filename || "Featured photograph")}"
-      width="${seatedCrop ? 1300 : photo.width || 1200}" height="${seatedCrop ? 1300 : photo.height || 1200}" decoding="async" loading="eager" fetchpriority="high" /></picture>`;
-  };
-  const first = slides[0];
-  const heroFig = first ? `<div class="hero__plate"><figure class="hero__fig" data-frame="${escapeHtml(first.id)}">${coverPicture(first)}</figure></div>` : "";
-  const controls = slides.length > 1 ? `<div class="hero__controls" role="group" aria-label="Featured photographs" style="--frame-progress:${1 / slides.length}" hidden>
-      <span data-slide-count aria-live="polite" aria-atomic="true">01 / ${String(slides.length).padStart(2, "0")}</span>
-      <span class="hero__track" aria-hidden="true"></span>
-      <button type="button" data-step="-1" aria-label="Previous featured photograph"><span aria-hidden="true">←</span></button>
-      <button type="button" data-step="1" aria-label="Next featured photograph"><span aria-hidden="true">→</span></button>
-    </div><p class="hero__notice" role="status"></p>${slides.map(p => `<template data-slide="${escapeHtml(p.id)}">${coverPicture(p)}</template>`).join("")}` : "";
+  const hero = visible.find(photo => photo.filename === SITE.heroPhoto) ?? visible[0];
+  // The bundled portrait has a desktop crop with its original subject and an extended setting.
+  const wideCover = hero?.url === "gallery/22-img-0239.jpg"
+    ? `<source media="(min-width: 760px) and (min-aspect-ratio: 6/5)" type="image/webp" srcset="./gallery/22-img-0239-home-landscape.webp" />`
+    : "";
+  const portraitSize = wideCover ? "max(100vw, 86svh)" : "100vw";
+  const image = hero ? `<figure class="hero__fig"><picture>${wideCover}${pictureFor(hero.url, portraitSize, hero.width)}
+    <img src="${escapeHtml(bestDerivative(hero.url, "jpg", hero.width))}" alt="${escapeHtml(hero.alt || "Featured Shutterhaus photograph")}"
+      width="${hero.width || 1200}" height="${hero.height || 1600}" decoding="async" loading="eager" fetchpriority="high" />
+  </picture></figure>` : "";
 
-  const portraitCover = strip.find(photo => photo.filename === WORK_EDITS[0].cover);
-  const locationCover = strip.find(photo => photo.filename === WORK_EDITS[1].cover);
-  const selectedWork = [...strip].sort((a, b) => Number(frameLabel(a) === "Families") - Number(frameLabel(b) === "Families")).map((slot, index) => {
-    let photo = slot;
-    if (portraitCover && locationCover) {
-      if (slot === portraitCover) photo = locationCover;
-      if (slot === locationCover) photo = portraitCover;
-    }
-    const label = frameLabel(slot);
-    const edit = WORK_EDITS.find(choice => choice.label === label);
-    const title = `<small aria-hidden="true">${String(index + 1).padStart(2, "0")}</small>${escapeHtml(label)}`;
-    return `<div class="hstrip__entry">
-      <button type="button" class="photo-trigger hstrip__item" data-cover="${edit?.key ?? ""}" ${selectedCoverAttributes(photo, edit)} role="button" aria-label="Enlarge ${escapeHtml(photo.alt || photo.filename || "photograph")}">
-        ${figure(photo, -1, edit?.key === "families" ? "(max-width: 759px) 92vw, 40vw" : stripSizes)}</button>
-      ${edit ? `<a class="work-caption" href="${collectionLink(edit)}">${title}<svg width="16" height="16" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 16 16 4M5 4h11v11" stroke="currentColor" stroke-width="1.25"/></svg></a>` : `<span class="work-caption">${title}</span>`}
-    </div>`;
-  }).join("");
-
-  return `<section class="page home" data-mobile-layout="${mobileGallery()}">
+  return `<section class="page home">
     <div class="hero">
-      <div class="hero__title"><p class="eyebrow eyebrow--rule"><span>Independent photography / <span class="hero__location">Gauteng, SA</span></span></p>
-        <h1 class="hero__h">Portraits<br> worth<br> <span class="hero__signoff">keeping.<svg class="hero__underline" viewBox="0 0 192 11" aria-hidden="true" focusable="false"><path fill="currentColor" d="M1 8.4C28 4.9 66 2.6 104.6 2.2c26.5-.4 54.2.4 84.7 2.4 1.9.2 2.4.6.5.7-31.9-.7-60.9-1-86.5-.1C62.4 6.1 30.3 8.7 5.2 9.3c-4.3.1-5.9-.2-4.2-.9Z"/><path fill="currentColor" opacity=".48" d="M22 10c19.2-2.1 38.5-3.2 62.7-4.1-17.8 1.4-40.8 3.7-62.7 4.1Z"/></svg></span></h1></div>
-      <div class="hero__media">${heroFig}${controls}</div>
-      <div class="hero__info"><p class="hero__lede">${escapeHtml(h.lede)}</p>
-        <div class="hero__actions"><a class="cta" href="./contact.html">Book a session <span aria-hidden="true">→</span></a><a class="cta cta--line" href="./portfolio.html">View portfolio</a></div></div>
+      ${image}
+      <div class="hero__title">
+        <h1 class="hero__h">Portraits worth<br /> keeping.</h1>
+        <a class="hero__explore" href="./portfolio.html">Explore the series
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true" focusable="false"><path d="M3 10h13m-5-5 5 5-5 5"/></svg>
+        </a>
+      </div>
     </div>
-    ${strip.length ? `<section class="hstrip" aria-label="Selected work">
-      <div class="hstrip__head"><h2>Selected work</h2><a class="all-work" href="./portfolio.html">View all <span aria-hidden="true">→</span></a></div>
-      <div class="hstrip__grid" style="--showcase-cols:${stripColumns}">${selectedWork}</div>
-    </section>` : ""}
-    ${homeBand()}
   </section>`;
 }

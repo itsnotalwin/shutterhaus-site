@@ -28,20 +28,22 @@ for (const width of [320, 390, 768, 1000]) {
   });
 }
 
-for (const path of ['/', '/portfolio.html']) {
+for (const path of ['/portfolio.html']) {
   test(`keyboard lightbox opens, steps, traps focus and restores opener on ${path}`, async ({page}) => {
     await page.goto(path);
-    const cell=page.locator(path==='/'?'.hstrip__item':'.pf-cell').first();
+    const cell=page.locator('.pf-cell').first();
     await cell.focus();
     await page.keyboard.press('Enter');
     const dialog=page.getByRole('dialog', {name:'Photo viewer'});
     await expect(dialog).toBeVisible();
     await expect(page.getByRole('button',{name:'Close',exact:true})).toBeFocused();
-    const source=await dialog.locator('img').getAttribute('src');
+    const image=dialog.locator('.lb__img');
+    const source=await image.getAttribute('src');
     await page.keyboard.press('ArrowRight');
-    await expect(dialog.locator('img')).not.toHaveAttribute('src',source!);
+    await expect(image).not.toHaveAttribute('src',source!);
     await page.keyboard.press('ArrowLeft');
-    await expect(dialog.locator('img')).toHaveAttribute('src',source!);
+    await expect(image).toHaveAttribute('src',source!);
+    await expect(page.getByRole('button',{name:'Zoom in',exact:true})).toBeVisible();
     await page.keyboard.press('Shift+Tab');
     await expect(page.getByRole('button',{name:'Zoom in',exact:true})).toBeFocused();
     await page.keyboard.press('Tab');
@@ -57,7 +59,7 @@ test('package selection, draft recovery and rotation retain an enquiry', async (
   await page.goto('/services.html');
   const social=page.locator('.pkg').filter({has:page.getByRole('heading',{name:'Social',exact:true})});
   await expect(social.locator('.pkg__price')).toHaveText('R3,500');
-  await social.getByRole('link',{name:'Book now'}).click();
+  await social.getByRole('link',{name:'Enquire about Social'}).click();
   await expect(page.locator('#cform-kind')).toHaveValue('Social');
   await page.getByLabel('Name',{exact:true}).fill('Review visitor');
   await page.getByLabel('Email',{exact:true}).fill('review@example.com');
@@ -104,6 +106,15 @@ test('validation and honeypot block sends; failure retains draft; retry sends on
   await page.getByRole('button',{name:'Send message'}).click();
   await expect(page.locator('#cform-note')).toContainText("That didn't send");
   await expect(page.getByLabel('Message',{exact:true})).toHaveValue('A local test, never delivered.');
+  await expect(page.locator('#cform-note')).toBeFocused();
+  await page.keyboard.press('Tab');
+  const fallback = page.getByRole('link',{name:'email this enquiry'});
+  await expect(fallback).toBeFocused();
+  await page.getByLabel('Message',{exact:true}).fill('Morning light & portraits?');
+  const email = new URL((await fallback.getAttribute('href'))!);
+  expect(email.searchParams.get('body')).toContain('Morning light & portraits?');
+  expect(email.searchParams.get('body')).toContain('Test visitor (review@example.com)');
+  expect(email.searchParams.get('subject')).toBe('Photography enquiry');
   succeed=true;
   await page.locator('form').evaluate((form:HTMLFormElement)=>{form.requestSubmit();form.requestSubmit();});
   await expect(page.locator('#cform-note')).toContainText('Thanks, got it');
@@ -144,3 +155,107 @@ for(const route of ['/#/contact','/#/portfolio']) {
   expect(new URL(page.url()).hash).toBe(route.slice(1));
  });
 }
+
+test('fresh session links win over old drafts, including a second visit to the same package', async ({page}) => {
+  await page.goto('/contact.html');
+  const kind = page.getByRole('combobox', {name:'Session'});
+  await expect(kind).toHaveValue('Not sure yet');
+  await page.getByLabel('Name', {exact:true}).fill('Returning visitor');
+  await page.getByLabel('Message').fill('Can we shoot on Saturday?');
+  await kind.selectOption('Essential');
+  for (let visit = 0; visit < 2; visit++) {
+    await page.goto('/services.html');
+    await page.getByRole('link', {name:'Enquire about Signature'}).click();
+    await expect(kind).toHaveValue('Signature');
+    await expect(page.getByLabel('Message')).toHaveValue('Can we shoot on Saturday?');
+    await kind.selectOption('Social');
+    await page.reload();
+    await expect(kind).toHaveValue('Social');
+  }
+  await page.goto('/contact.html?package=Retired');
+  await expect(kind).toHaveValue('Social');
+  await expect(page.getByLabel('Name',{exact:true})).toHaveValue('Returning visitor');
+});
+
+test('a failed photo can be skipped and retried from the keyboard', async ({page}) => {
+  await page.goto('/portfolio.html');
+  const opener = page.locator('.pf-cell').first();
+  const original = (await opener.locator('img').getAttribute('data-full'))!;
+  let blocked = true;
+  await page.route(new URL(original, page.url()).href, route => blocked ? route.abort() : route.continue());
+  await opener.click();
+  const dialog = page.getByRole('dialog',{name:'Photo viewer'});
+  const retry = dialog.getByRole('button',{name:'Retry photograph'});
+  await expect(dialog.getByRole('status')).toContainText('couldn’t load');
+  await expect(retry).toBeVisible();
+  await expect(dialog.getByRole('button',{name:'Zoom in'})).toHaveCount(0);
+  await page.keyboard.press('ArrowRight');
+  await expect(dialog.getByRole('button',{name:'Zoom in'})).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await expect(retry).toBeVisible();
+  blocked = false;
+  await retry.focus();
+  await page.keyboard.press('Enter');
+  await expect(dialog.getByRole('button',{name:'Zoom in'})).toBeVisible();
+  await expect(retry).toBeHidden();
+  await expect(dialog.locator('.lb__cap')).toHaveText('01 / 30');
+  await page.keyboard.press('Escape');
+  await expect(opener).toBeFocused();
+});
+
+test('phone visitors can compare prices, enquire, reach direct contact and find every collection', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/services.html');
+  for (const tier of ['Starter','Essential','Signature','Social']) {
+    const choice = page.getByRole('radio', {name:new RegExp(tier + '.*R')});
+    await choice.check();
+    const selected = page.locator('.pkg:visible');
+    await expect(selected.locator('.pkg__spec')).toBeInViewport({ratio:1});
+    await expect(selected.getByRole('link',{name:'Enquire about ' + tier})).toBeInViewport({ratio:1});
+  }
+  await page.goto('/contact.html');
+  for (const name of ['alwin@shutterhausvisuals.co.za','WhatsApp']) {
+    await expect(page.locator('.contact__channels').getByRole('link',{name})).toBeInViewport({ratio:1});
+  }
+  await page.goto('/portfolio.html');
+  await expect(page.getByRole('link', {name:'Families',exact:true})).toBeInViewport({ratio:1});
+  const more = page.locator('summary').filter({hasText:'Show 20 more photographs'});
+  await more.click();
+  await expect(more).toHaveAccessibleName('Show fewer photographs');
+  await more.click();
+  await expect(more).toHaveAccessibleName('Show 20 more photographs');
+});
+
+test('phone viewer uses a sharp preview and loads the original for zoom', async ({browser, baseURL}) => {
+  const context = await browser.newContext({
+    baseURL,
+    viewport: {width:390, height:844},
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto('/portfolio.html');
+    const frame = page.locator('.pf-cell').first();
+    const original = (await frame.locator('img').getAttribute('data-full'))!;
+    await frame.tap();
+    const viewer = page.getByRole('dialog', {name:'Photo viewer'});
+    const image = viewer.locator('.lb__img');
+    const zoom = viewer.getByRole('button', {name:'Zoom in'});
+    await expect(zoom).toBeVisible();
+    await expect(image).toHaveAttribute('src', /-\d+w\.webp$/);
+    await zoom.tap();
+    await expect(image).toHaveJSProperty('src', new URL(original, page.url()).href);
+    await expect(image).toHaveJSProperty('naturalHeight', 2400);
+    const thumbnails = viewer.getByRole('group', {name:'Nearby photographs'});
+    await expect(thumbnails.getByRole('button')).toHaveCount(5);
+    const third = thumbnails.getByRole('button', {name:/View photograph 3:/});
+    await third.tap();
+    await expect(third).toHaveAttribute('aria-current','true');
+    await expect(viewer.locator('.lb__cap')).toHaveText('03 / 10');
+    await expect(zoom).toBeVisible();
+    await viewer.getByRole('button', {name:'Close',exact:true}).tap();
+    await expect(frame).toBeFocused();
+  } finally { await context.close(); }
+});

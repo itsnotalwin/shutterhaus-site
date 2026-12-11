@@ -13,18 +13,8 @@ import { setLiveRows } from "./rows";
 import { mountContactForm } from "./contact-form";
 import { mountNavigation } from "./navigation";
 import { initLightbox, markLoadedImages } from "./lightbox";
-import { mountHeroCarousel } from "./hero-carousel";
 
 const app = document.getElementById("app")!;
-
-/** Reference design is a 3-up grid on desktop, 2-up on tablet, 1-up on phones. */
-function columnsFor(w: number): number {
-  if (w < 640) return 1;
-  if (w < 1000) return 2;
-  return 3;
-}
-
-
 
 /**
  * Which page is this?
@@ -130,19 +120,6 @@ async function withinBudget<T>(request: Promise<T>, ms = 6000): Promise<T | null
   } finally { clearTimeout(timer!); }
 }
 
-function startPageIntro(): void {
-  const page = app.querySelector<HTMLElement>('.page');
-  if (!page || !window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches) return;
-  page.classList.add('page-arrival');
-  const finish = () => {
-    page.classList.remove('page-arrival');
-    page.removeEventListener('animationend', finish);
-    page.removeEventListener('animationcancel', finish);
-  };
-  page.addEventListener('animationend', finish);
-  page.addEventListener('animationcancel', finish);
-}
-
 async function paint(): Promise<void> {
   const r = ALIASES[route()] ?? route();
   // A restored document already contains its form, focus and scroll position.
@@ -167,16 +144,15 @@ async function paint(): Promise<void> {
   const renderBody = () => r === 'contact' ? contactPage()
     : r === 'services' ? servicesPage(photos)
     : r === 'about' ? aboutPage(photos)
-    : r === 'home' ? homePage(photos, columnsFor(innerWidth))
+    : r === 'home' ? homePage(photos)
     : portfolioPage(photos, portfolioExpanded, collection);
 
   const prerendered = !collection && app.dataset.route === r && !!app.querySelector('.main');
   if (!prerendered) {
-    app.innerHTML = renderShell(r, renderBody(), r === 'home');
+    app.innerHTML = renderShell(r, renderBody());
     scrollTo(0, 0);
   }
   delete app.dataset.route;
-  if (r === 'home') mountHeroCarousel(app);
   updatePageMetadata(r);
   markLoadedImages();
   const navigation = mountNavigation(syncHeader);
@@ -184,7 +160,6 @@ async function paint(): Promise<void> {
   cleanupPage = navigation.destroy;
   syncHeader();
   if (r === 'contact') {
-    startPageIntro();
     const unmountForm = mountContactForm();
     cleanupPage = () => { unmountForm(); navigation.destroy(); };
     return;
@@ -218,13 +193,20 @@ async function paint(): Promise<void> {
     // Keep the visitor's package choice and keyboard focus across live photo updates.
     const packageChoice = main.querySelector<HTMLInputElement>('[name="package-view"]:checked')?.id;
     const packageFocus = focused?.matches('[name="package-view"]') ? focused.id : null;
-    const cover = main.querySelector<HTMLElement>(".hero__fig");
-    const coverStep = focused instanceof HTMLElement ? focused.dataset.step : undefined;
-    main.innerHTML = body;
     if (r === 'home') {
-      mountHeroCarousel(main, cover?.dataset.frame, cover?.dataset.requestedFrame);
-      if (coverStep === "1" || coverStep === "-1") main.querySelector<HTMLElement>(`[data-step="${coverStep}"]`)?.focus({preventScroll:true});
+      // Keep the current photograph on screen until the new published cover is ready.
+      const picture = document.createRange().createContextualFragment(body).querySelector('.hero__fig');
+      const current = main.querySelector('.hero__fig');
+      if (!picture || picture.outerHTML === current?.outerHTML) return;
+      const image = picture.querySelector('img')!;
+      void image.decode().then(() => {
+        if (myPaint !== paintSeq || !main.isConnected) return;
+        if (current) current.replaceWith(picture);
+        else main.querySelector('.hero')?.prepend(picture);
+      }).catch(() => { /* Keep the available cover. */ });
+      return;
     }
+    main.innerHTML = body;
     if (packageChoice) {
       const radio = document.getElementById(packageChoice) as HTMLInputElement | null;
       if (radio) radio.checked = true;
@@ -242,14 +224,13 @@ async function paint(): Promise<void> {
     if (moreFocused) main.querySelector<HTMLElement>('.pf-more__toggle')?.focus({preventScroll:true});
     scrollTo(0, position);
   };
-  if (!['services','about'].includes(r)) {
+  if (r === 'portfolio') {
     refreshGalleryLayout = () => {
       const gallery = mainGallery();
       if (gallery && gallery.dataset.mobileLayout !== String(innerWidth <= 760)) upgrade(true);
     };
     refreshGalleryLayout();
   }
-  startPageIntro();
 
   try {
     const live = await withinBudget(publicPhotosOrNull());
@@ -276,7 +257,7 @@ function mainGallery(): HTMLElement | null {
   return app.querySelector('.page[data-mobile-layout]');
 }
 
-// Home and Portfolio need new markup across the phone breakpoint. Height
+// Portfolio needs new markup across the phone breakpoint. Height
 // changes from a phone's address bar or keyboard must never redraw a page.
 let layoutWidth = innerWidth;
 let reflowTimer: ReturnType<typeof setTimeout> | undefined;

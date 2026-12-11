@@ -5,5 +5,5 @@ const {outputFiles} = await build({
 });
 const render = await import('data:text/javascript;base64,'+Buffer.from(outputFiles[0].text).toString('base64'));
 const p=render.DEMO_PHOTOS;
-const pages={home:render.homePage(p,3),portfolio:render.portfolioPage(p),about:render.aboutPage(p),services:render.servicesPage(p),contact:render.contactPage()};
-process.stdout.write(JSON.stringify(Object.fromEntries(Object.entries(pages).map(([route,body])=>[route,render.renderShell(route,body,route==='home')]))));
+const pages={home:render.homePage(p),portfolio:render.portfolioPage(p),about:render.aboutPage(p),services:render.servicesPage(p),contact:render.contactPage()};
+process.stdout.write(JSON.stringify(Object.fromEntries(Object.entries(pages).map(([route,body])=>[route,render.renderShell(route,body)]))));

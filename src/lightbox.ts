@@ -66,15 +66,34 @@ export function initLightbox(): () => void {
   box.setAttribute("aria-label", "Photo viewer");
   box.hidden = true;
   // The hidden dialog has no image request until show() assigns a real frame.
-  box.innerHTML = `<button class="lb__x" type="button" aria-label="Close"><span class="lb__g">×</span><span class="lb__t">Close</span></button>
-                   <button class="lb__nav lb__nav--p" type="button" aria-label="Previous"><span class="lb__g">‹</span><span class="lb__t">← Prev</span></button>
-                   <img class="lb__img" alt="" />
-                   <button class="lb__nav lb__nav--n" type="button" aria-label="Next"><span class="lb__g">›</span><span class="lb__t">Next →</span></button>
-                   <p class="lb__cap"></p>`;
+  box.innerHTML = `<div class="lb__bar">
+                     <p class="lb__cap" aria-live="polite"></p>
+                     <button class="lb__zoom" type="button" aria-pressed="false" hidden>Zoom in</button>
+                     <button class="lb__x" type="button">Close</button>
+                   </div>
+                   <div class="lb__viewport">
+                     <div class="lb__stage" hidden><img class="lb__img" alt="" draggable="false" /></div>
+                     <div class="lb__feedback">
+                       <p class="lb__status" role="status" aria-atomic="true"></p>
+                       <button class="lb__retry" type="button" hidden>Retry photograph</button>
+                     </div>
+                   </div>
+                   <div class="lb__steps">
+                     <button class="lb__nav lb__nav--p" type="button">Previous</button>
+                     <div class="lb__strip" role="group" aria-label="Nearby photographs" hidden></div>
+                     <button class="lb__nav lb__nav--n" type="button">Next</button>
+                   </div>`;
   document.body.appendChild(box);
 
-  const img = box.querySelector<HTMLImageElement>(".lb__img")!;
+  let img = box.querySelector<HTMLImageElement>(".lb__img")!;
+  const stage = box.querySelector<HTMLElement>(".lb__stage")!;
+  const zoomButton = box.querySelector<HTMLButtonElement>(".lb__zoom")!;
+  const status = box.querySelector<HTMLElement>(".lb__status")!;
+  const retry = box.querySelector<HTMLButtonElement>(".lb__retry")!;
+  const closeButton = box.querySelector<HTMLButtonElement>(".lb__x")!;
   const cap = box.querySelector<HTMLElement>(".lb__cap")!;
+  const viewport = box.querySelector<HTMLElement>(".lb__viewport")!;
+  const strip = box.querySelector<HTMLElement>(".lb__strip")!;
   let frames: HTMLImageElement[] = [];
   let at = 0;
   let returnFocus: HTMLElement | null = null;
@@ -82,7 +101,6 @@ export function initLightbox(): () => void {
   let backgroundWasInert = false;
   let previousOverflow = "";
   const background = document.getElementById("app");
-  cap.setAttribute("aria-live", "polite");
 
   const pad2 = (n: number) => String(n).padStart(2, "0");
 
@@ -94,19 +112,69 @@ export function initLightbox(): () => void {
       .filter((x): x is HTMLImageElement => !!x);
   }
 
+  function paintStrip(): void {
+    const restoreFocus = strip.contains(document.activeElement);
+    strip.hidden = frames.length < 2;
+    if (strip.hidden) {
+      strip.replaceChildren();
+      return;
+    }
+    const start = Math.max(0, Math.min(at - 2, frames.length - 5));
+    strip.replaceChildren(...frames.slice(start, start + 5).map((frame, offset) => {
+      const index = start + offset;
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "lb__thumb";
+      button.dataset.index = String(index);
+      button.setAttribute("aria-label", `View photograph ${index + 1}: ${frame.alt}`);
+      if (index === at) button.setAttribute("aria-current", "true");
+      const thumbnail = new Image();
+      thumbnail.alt = "";
+      thumbnail.draggable = false;
+      thumbnail.src = frame.currentSrc || ladderFor(frame)[0]?.url || frame.src;
+      button.append(thumbnail);
+      return button;
+    }));
+    if (restoreFocus) strip.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus();
+  }
+
   function show(i: number): void {
     if (!frames.length) return;
     at = (i + frames.length) % frames.length;
     const f = frames[at];
     zoomed = false;
     applyZoom();
-    img.src = lightboxSrc(f);
-    img.alt = f.dataset.alt || f.alt;
+    if (document.activeElement === retry || document.activeElement === zoomButton) closeButton.focus();
+    stage.hidden = true;
+    zoomButton.hidden = true;
+    retry.hidden = true;
+    status.textContent = "Loading photograph…";
+
+    // A late load or error belongs to its own image, even after rapid navigation.
+    const next = new Image();
+    next.className = "lb__img";
+    next.alt = f.dataset.alt || f.alt;
+    next.draggable = false;
+    img.replaceWith(next);
+    img = next;
+    next.onload = () => {
+      if (img !== next || box.hidden) return;
+      status.textContent = "";
+      stage.hidden = false;
+      zoomButton.hidden = false;
+    };
+    next.onerror = () => {
+      if (img !== next || box.hidden) return;
+      status.textContent = "This photograph couldn’t load.";
+      retry.hidden = false;
+    };
+    next.src = lightboxSrc(f);
     const cell = f.closest<HTMLElement>(".pf-cell");
     const totalVisible = frames.length;
     // Descriptions belong to the image's alt attribute, never a visible caption.
     const position = cell ? Number(cell.dataset.n) : at + 1;
     cap.textContent = `${pad2(position)} / ${pad2(totalVisible)}`;
+    paintStrip();
   }
 
   function open(target: HTMLImageElement): void {
@@ -121,25 +189,49 @@ export function initLightbox(): () => void {
     frames = fromWall
       ? wallFrames()
       : Array.from(document.querySelectorAll<HTMLImageElement>(".cell img[data-full]"));
-    box.classList.toggle("lb--wall", fromWall);
+    box.querySelectorAll<HTMLButtonElement>(".lb__nav").forEach(button => { button.hidden = frames.length < 2; });
     show(Math.max(0, frames.indexOf(target)));
     box.hidden = false;
     box.showModal();
     document.body.style.overflow = "hidden";
     if (background) background.inert = true;
-    box.querySelector<HTMLButtonElement>(".lb__x")?.focus();
+    closeButton.focus();
   }
   let zoomed = false;
-  const stage = document.createElement("button");
-  stage.type = "button";
-  stage.className = "lb__stage";
-  stage.appendChild(img);
-  box.insertBefore(stage, box.querySelector(".lb__cap"));
+  let panX = 0, panY = 0;
+
+  function pan(x: number, y: number): void {
+    const maxX = Math.max(0, img.offsetWidth - viewport.clientWidth / 2) / 2;
+    const maxY = Math.max(0, img.offsetHeight - viewport.clientHeight / 2) / 2;
+    panX = Math.min(maxX, Math.max(-maxX, x));
+    panY = Math.min(maxY, Math.max(-maxY, y));
+    img.style.transform = `translate(${panX}px, ${panY}px)`;
+  }
+
+  async function sharpenZoom(): Promise<void> {
+    const original = frames[at]?.dataset.full;
+    const showing = img;
+    if (!original || new URL(original, document.baseURI).href === showing.src) return;
+
+    const sharper = new Image();
+    sharper.src = original;
+    try {
+      await sharper.decode();
+      if (img !== showing || box.hidden) return;
+      showing.src = sharper.src;
+    } catch {
+      if (img === showing && zoomed && !box.hidden) status.textContent = "Full detail unavailable. Preview shown.";
+    }
+  }
+
+  retry.addEventListener("click", () => show(at));
   const applyZoom = () => {
+    panX = panY = 0;
     img.style.transform = "";
-    stage.setAttribute("aria-label", zoomed ? "Zoom out" : "Zoom in");
-    stage.setAttribute("aria-pressed", String(zoomed));
+    zoomButton.textContent = zoomed ? "Zoom out" : "Zoom in";
+    zoomButton.setAttribute("aria-pressed", String(zoomed));
     stage.classList.toggle("is-zoomed", zoomed);
+    if (!stage.hidden) status.textContent = "";
   };
 
   function close(): void {
@@ -147,6 +239,7 @@ export function initLightbox(): () => void {
     box.close();
     box.hidden = true;
     img.removeAttribute("src");
+    strip.replaceChildren();
     document.body.style.overflow = previousOverflow;
     if (background) background.inert = backgroundWasInert;
     const replacement = returnFrameUrl
@@ -167,14 +260,14 @@ export function initLightbox(): () => void {
   const COMMIT = 48;
   const DISMISS = 90;
 
-  let drag: { id: number; x0: number; y0: number; axis: "" | "x" | "y" } | null = null;
+  let drag: { id: number; x0: number; y0: number; panX: number; panY: number; axis: "" | "x" | "y" } | null = null;
   let swallowClick = false;
   document.addEventListener("pointerdown", () => { swallowClick = false; }, true);
 
   box.addEventListener("pointerdown", (e) => {
-    if (e.pointerType !== "touch") return;
-    if ((e.target as Element).closest("button:not(.lb__stage)")) return;
-    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, axis: "" };
+    if (e.button !== 0 || (e.pointerType !== "touch" && !zoomed)) return;
+    if (!(e.target as Element).closest(".lb__viewport")) return;
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, panX, panY, axis: "" };
   });
 
   box.addEventListener("pointermove", (e) => {
@@ -185,7 +278,9 @@ export function initLightbox(): () => void {
       if (Math.abs(dx) < SLOP && Math.abs(dy) < SLOP) return;
       drag.axis = Math.abs(dx) >= Math.abs(dy) ? "x" : "y";
     }
-    if (drag.axis === "x") {
+    if (zoomed) {
+      pan(drag.panX + dx / 2, drag.panY + dy / 2);
+    } else if (drag.axis === "x") {
       img.style.transform = `translateX(${dx}px)`;
     }
   });
@@ -196,34 +291,38 @@ export function initLightbox(): () => void {
     const dx = e.clientX - x0;
     const dy = e.clientY - y0;
     drag = null;
-    img.style.transform = "";
     if (!axis) return;
     swallowClick = true;
+    if (zoomed) return;
+    img.style.transform = "";
     if (axis === "y") {
       if (dy >= DISMISS) close();
       return;
     }
-    if (Math.abs(dx) >= COMMIT) show(dx < 0 ? at + 1 : at - 1);
+    if (frames.length > 1 && Math.abs(dx) >= COMMIT) show(dx < 0 ? at + 1 : at - 1);
   };
   box.addEventListener("pointerup", endDrag);
   box.addEventListener("pointercancel", (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     drag = null;
-    img.style.transform = "";
+    if (!zoomed) img.style.transform = "";
   });
   const noSave = (e: Event) => e.preventDefault();
   box.addEventListener("contextmenu", noSave);
   box.addEventListener("dragstart", noSave);
   box.style.userSelect = "none";
   box.style.webkitUserSelect = "none";
-  img.setAttribute("draggable", "false");
   document.addEventListener("click", (e) => {
     if (swallowClick) {
       swallowClick = false;
       return;
     }
     const t = e.target as HTMLElement;
-    if (t.closest(".photo-trigger")) {
+    const thumb = t.closest<HTMLButtonElement>(".lb__thumb");
+    if (thumb) {
+      const index = Number(thumb.dataset.index);
+      if (index !== at || stage.hidden) show(index);
+    } else if (t.closest(".photo-trigger")) {
       const frame = t.closest(".photo-trigger")?.querySelector<HTMLImageElement>("img[data-full]");
       if (frame) open(frame);
     } else if (t.closest(".lb__x") || t === box) {
@@ -232,9 +331,10 @@ export function initLightbox(): () => void {
       show(at + 1);
     } else if (t.closest(".lb__nav--p")) {
       show(at - 1);
-    } else if (t.closest(".lb__stage")) {
+    } else if (t === img || t.closest(".lb__zoom")) {
       zoomed = !zoomed;
       applyZoom();
+      if (zoomed) void sharpenZoom();
     }
   });
   document.addEventListener("keydown", (e) => {
@@ -250,7 +350,7 @@ export function initLightbox(): () => void {
   document.addEventListener("keydown", (e) => {
     if (box.hidden) return;
     if (e.key === "Tab") {
-      const controls = Array.from(box.querySelectorAll<HTMLButtonElement>("button"));
+      const controls = Array.from(box.querySelectorAll<HTMLButtonElement>("button:not([hidden]):not(:disabled)")).filter(button => !button.closest("[hidden]"));
       const first = controls[0]!;
       const last = controls[controls.length - 1]!;
       if (e.shiftKey && (document.activeElement === first || !box.contains(document.activeElement))) {
@@ -262,8 +362,15 @@ export function initLightbox(): () => void {
       }
     }
     if (e.key === "Escape") close();
-    if (e.key === "ArrowRight") { e.preventDefault(); show(at + 1); }
-    if (e.key === "ArrowLeft") { e.preventDefault(); show(at - 1); }
+    if (zoomed && e.shiftKey && e.key.startsWith("Arrow")) {
+      e.preventDefault();
+      const dx = e.key === "ArrowLeft" ? 30 : e.key === "ArrowRight" ? -30 : 0;
+      const dy = e.key === "ArrowUp" ? 30 : e.key === "ArrowDown" ? -30 : 0;
+      pan(panX + dx, panY + dy);
+      return;
+    }
+    if (frames.length > 1 && e.key === "ArrowRight") { e.preventDefault(); show(at + 1); }
+    if (frames.length > 1 && e.key === "ArrowLeft") { e.preventDefault(); show(at - 1); }
   });
   box.addEventListener("cancel", event => { event.preventDefault(); close(); });
   return close;

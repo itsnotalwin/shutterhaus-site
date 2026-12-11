@@ -23,7 +23,7 @@ const mainBundle = await build({
 });
 const pagesBundle = await build({
   stdin: {
-    contents: 'export { mergePhotos, fallbackComposition } from "./src/gallery-model"; export { SITE } from "./src/config"; export { servicesPage, contactPage } from "./src/pages-more"; export { homePage, homeBand } from "./src/pages"; export { DEMO_PHOTOS } from "./src/demo"; export { initLightbox } from "./src/lightbox";',
+    contents: 'export { mergePhotos, fallbackComposition } from "./src/gallery-model"; export { SITE } from "./src/config"; export { servicesPage, contactPage } from "./src/pages-more"; export { homePage, homeBand, portfolioPage } from "./src/pages"; export { DEMO_PHOTOS } from "./src/demo"; export { initLightbox } from "./src/lightbox";',
     resolveDir: process.cwd(),
   },
   bundle: true, write: false, format: "iife", globalName: "PublicPages",
@@ -125,9 +125,11 @@ test("sending blocks duplicate enquiries and recovers after failure", async () =
     const button = w.document.querySelector('button[type="submit"]');
     assert.equal(calls, 1);
     assert.equal(button.disabled, true);
+    assert.equal(w.document.querySelector('.cform__fields').disabled, true);
     reject(new Error("offline"));
     await tick();
     assert.equal(button.disabled, false);
+    assert.equal(w.document.querySelector('.cform__fields').disabled, false);
     assert.equal(w.document.querySelector('[name="message"]').value, "A test enquiry");
     assert.match(w.document.getElementById("cform-note").textContent, /didn't send/);
     w.fetch = async () => ({ ok: true });
@@ -150,31 +152,35 @@ test("honeypot submissions make no network request", () => {
   } finally { dom.window.close(); }
 });
 
-test("native home photo buttons open the modal, trap focus, and restore focus", () => {
+test("native Work photo controls open the modal, trap focus, and restore focus", () => {
   const dom = fixture(undefined, false);
   try {
     const w = dom.window;
-    w.document.getElementById("app").innerHTML = w.PublicPages.homePage(w.PublicPages.DEMO_PHOTOS, 2);
+    w.document.getElementById("app").innerHTML = w.PublicPages.portfolioPage(w.PublicPages.DEMO_PHOTOS);
     w.PublicPages.initLightbox();
-    const frame = w.document.querySelector('.hstrip__item[role="button"]');
+    const frame = w.document.querySelector('.pf-cell[role="button"]');
     frame.focus();
-    assert.equal(frame.tagName, "BUTTON");
+    assert.equal(frame.getAttribute("role"), "button");
     frame.click();
     const box = w.document.querySelector(".lb");
     assert.equal(box.hidden, false);
     const photo = box.querySelector('.lb__img');
     assert.equal(photo.alt, frame.querySelector('img').alt);
-    assert.equal(box.querySelector('.lb__cap').textContent, '01 / 04');
+    assert.equal(box.querySelector('.lb__cap').textContent, '01 / 30');
     assert.equal(box.querySelector('.lb__cap').textContent.includes(photo.alt), false);
     w.document.dispatchEvent(new w.KeyboardEvent('keydown', {key:'ArrowRight', bubbles:true}));
-    assert.equal(box.querySelector('.lb__cap').textContent, '02 / 04');
+    assert.equal(box.querySelector('.lb__cap').textContent, '02 / 30');
     assert.ok(photo.alt.length > 0);
     assert.equal(w.document.getElementById("app").inert, true);
     assert.equal(w.document.activeElement.className, "lb__x");
-    w.document.activeElement.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }));
-    assert.ok(w.document.activeElement.classList.contains("lb__stage"));
-    w.document.activeElement.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
-    assert.equal(w.document.activeElement.className, "lb__x");
+    box.querySelector(".lb__img").dispatchEvent(new w.Event("load"));
+    const zoom = box.querySelector(".lb__zoom");
+    const next = box.querySelector(".lb__nav--n");
+    zoom.focus();
+    zoom.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true }));
+    assert.equal(w.document.activeElement, next);
+    next.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true }));
+    assert.equal(w.document.activeElement, zoom);
     w.document.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     assert.equal(box.hidden, true);
     assert.equal(w.document.getElementById("app").inert, false);
@@ -278,9 +284,13 @@ test("every built public document has readable content, navigation and contact w
     try {
       assert.ok(dom.window.document.querySelector('#app h1'),file);
       assert.ok(dom.window.document.querySelector('a[href="./contact.html"]'),file);
-      assert.ok(dom.window.document.querySelector('a[href^="mailto:"]'),file);
+      if(file!=='index')assert.ok(dom.window.document.querySelector('a[href^="mailto:"]'),file);
       assert.match(html,/Kempton Park/);
-      if(file==='contact')assert.equal(dom.window.document.querySelector('form').action,'https://formspree.io/f/xjyklqkp');
+      if(file==='contact') {
+        const form = dom.window.document.querySelector('form');
+        assert.equal(form.action,'https://formspree.io/f/xjyklqkp');
+        assert.equal(form.noValidate, false);
+      }
       if(file==='portfolio')assert.equal(dom.window.document.querySelectorAll('.pf-cell').length,30);
     }finally{dom.window.close();}
   }
@@ -349,33 +359,41 @@ test('mobile photo viewer counts only disclosed photos and reveals the return fr
   } finally { dom.window.close(); }
 });
 
-test('pre-rendered editorial Home retains four images and focus across breakpoints', async () => {
+test('pre-rendered Home retains Work link focus through resizing and published cover updates', async () => {
   const dom = fixture('https://shutterhausvisuals.co.za/', false, 390);
   const built = new JSDOM(await readFile('dist/index.html', 'utf8'));
   try {
     const w = dom.window;
-    w.document.getElementById('app').innerHTML = built.window.document.querySelector('#app').innerHTML;
-    w.document.getElementById('app').dataset.route = 'home';
+    const app = w.document.getElementById('app');
+    app.innerHTML = built.window.document.querySelector('#app').innerHTML;
+    app.dataset.route = 'home';
     w.eval(mainBundle.outputFiles[0].text);
-    assert.equal(w.document.querySelectorAll('.hstrip__item').length, 4);
-    assert.equal(w.document.querySelectorAll('.hstrip__item').length, 4);
-    const frames = [...w.document.querySelectorAll('.hstrip img')].map(im => im.dataset.filename);
-    assert.deepEqual(frames, ['2-20240718114526-img-0124.jpg', '5-img-0086.jpg', '20-img-0202.jpg', '54-img-0164.jpg']);
-    assert.equal(w.document.querySelector('.hstrip__entry .work-caption').getAttribute('href'), './portfolio.html?collection=portraits#edit-portraits');
-    const grid = w.document.querySelector('.hstrip__grid');
-    const header = w.document.querySelector('.site-header');
-    w.scrollY = 450; w.innerHeight = 500; w.dispatchEvent(new w.Event('resize'));
+    const image = app.querySelector('.hero__fig img');
+    const explore = app.querySelector('.hero__explore');
+    assert.match(image.getAttribute('src'), /22-img-0239/);
+    assert.equal(explore.getAttribute('href'), './portfolio.html');
+    assert.equal(app.querySelectorAll('main img').length, 1);
+    assert.equal(app.querySelector('footer'), null);
+    explore.focus();
+    w.innerHeight = 500;
+    w.innerWidth = 1440;
+    w.dispatchEvent(new w.Event('resize'));
     await new Promise(resolve => setTimeout(resolve, 120));
-    assert.equal(w.document.querySelector('.hstrip__grid'), grid);
-    const frame = w.document.querySelector('.hstrip__item');
-    const filename = frame.querySelector('img').dataset.filename;
-    frame.focus();
-    w.innerWidth = 1440; w.dispatchEvent(new w.Event('resize'));
-    await new Promise(resolve => setTimeout(resolve, 120));
-    assert.equal(w.document.querySelectorAll('.hstrip__item').length, 4);
-    assert.equal(w.document.querySelector('.site-header'), header);
-    assert.equal(w.document.activeElement.querySelector('img').dataset.filename, filename);
-    assert.equal(w.scrollY, 450);
+    assert.equal(app.querySelector('.hero__fig img'), image);
+    assert.equal(w.document.activeElement, explore);
+
+    let finishDecode;
+    w.HTMLImageElement.prototype.decode = () => new Promise(resolve => { finishDecode = resolve; });
+    w.__resolveGallery(null);
+    await tick();
+    const {strip, rows} = w.__fallback;
+    w.__resolveComposition({homeStrip:strip,heroPhoto:'20-img-0202.jpg',wallRows:rows,problems:[]});
+    await tick();
+    assert.equal(app.querySelector('.hero__fig img'), image);
+    finishDecode();
+    await tick();
+    assert.match(app.querySelector('.hero__fig img').getAttribute('src'), /20-img-0202/);
+    assert.equal(w.document.activeElement, explore);
   } finally { dom.window.close(); built.window.close(); }
 });
 

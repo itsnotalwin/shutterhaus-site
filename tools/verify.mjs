@@ -106,16 +106,10 @@ const info = await evaluate(`(() => {
     navColor: cs('.nav-link:not(.is-active)')?.color,
     navSize: cs('.nav-link')?.fontSize,
     activeColor: cs('.nav-link.is-active')?.color,
-    bw: !!document.querySelector('.shell.is-bw'),
-    // 2026-10-02: the greyscale filter is GONE at Alwin's instruction — the
-    // photographs render exactly as uploaded. This used to be a black & white
-    // shell; recording any surviving filter means a future edit cannot quietly
-    // put a grade back over his work.
-    imageFilters: [...document.querySelectorAll('img')]
-      .map(i => getComputedStyle(i).filter).filter(f => f && f !== 'none'),
+    portraitFilter: cs('.hero__fig img')?.filter,
     coverCrops: [...document.querySelectorAll('img')]
       .filter(i => !i.closest('[aria-hidden="true"]') && getComputedStyle(i).objectFit === 'cover')
-      .map(i => (i.closest('.hero__fig, .hstrip__item, .pf-cell, .brand-motif')?.className || '?').split(' ')[0]),
+      .map(i => (i.closest('.hero__fig, .pf-cell, .brand-motif')?.className || '?').split(' ')[0]),
     colScroll: [...document.querySelectorAll('.col')].map(c => c.scrollHeight > c.clientHeight),
     // Scope to gallery images: the lightbox holds an <img> with src="" until
     // first use, which reports as a "broken" image by design.
@@ -333,20 +327,10 @@ check("band carries contact links", grid.bandLinks >= 2, String(grid.bandLinks))
   check("longest same-shoot run stays short", worstRun <= 2, `${worstRun} in a row`);
 }
 check("no horizontal overflow", info.overflow <= 0, `${info.overflow}px`);
-// Alwin's instruction, 2026-10-02: the photographs stay as they were uploaded.
-// The whole monochrome look was `.shell.is-bw .cell img { filter: grayscale(1)
-// contrast(1.06) }` — the JPEGs on disk were always colour. That filter is gone
-// and no replacement was put in its place, so this asserts no grade at all is
-// sitting over his photographs.
-check("monochrome reference presentation", info.imageFilters.some(f => /grayscale/.test(f)),
-  info.imageFilters.join(" | ") || "none");
-// object-fit: cover is a crop, and Alwin rejected cropping his work outright.
-// The hero is the one deliberate exception: it is a full-bleed background behind
-// a scrim, where `contain` would letterbox and expose the page behind it. Every
-// other figure must stay uncropped.
-check("cover crops stay inside hero and selected-work slots", info.coverCrops.every(c => ["hero__fig", "hstrip__item", "photo-trigger"].includes(c)),
+check("homepage portrait renders in black and white", info.portraitFilter === "grayscale(1)", info.portraitFilter);
+check("cover crops stay inside photograph slots", info.coverCrops.every(c => ["hero__fig", "photo-trigger"].includes(c)),
   info.coverCrops.join(", ") || "none");
-check("white page stage without grey outer bars", info.bodyBg === "rgb(255, 255, 255)", info.bodyBg);
+check("off-white page extends to the outer edges", info.bodyBg === "rgb(246, 246, 246)", info.bodyBg);
 check("active nav is indicated", await evaluate(`document.querySelector('.nav-link.is-active')?.getAttribute('aria-current') === 'page'`));
 check("nav text size", parseFloat(info.navSize) >= 10, info.navSize);
 check("no broken images", info.broken === 0, String(info.broken));
@@ -553,7 +537,7 @@ const printsGone = (() => {
 })();
 check("no prints or albums promised anywhere", printsGone);
 
-// "Book now" now carries the tier it belongs to, so the contact form can
+// Each enquiry link carries the tier it belongs to, so the contact form can
 // preselect it. The regex allows the optional `?package=<name>` query rather
 // than pinning the exact string: the NAME is what matters, and asserting one
 // literal would fail every time a tier is renamed, which trains the gate to be
@@ -567,7 +551,7 @@ check("every package links to contact with its name",
 // filled/tinted box, which is what would fight the photography.
 check("package cards are unfilled", pr.bg === "rgba(0, 0, 0, 0)", pr.bg);
 check("the popular tier has a visible recommendation", pr.popularMarked === true, String(pr.popularMarked));
-check("recommended package alone has an ivory surface", pr.filled === 1, `${pr.filled} filled of ${pr.tiers}`);
+check("recommended package alone has a pale grey surface", pr.filled === 1, `${pr.filled} filled of ${pr.tiers}`);
 // Every tier carries its config `spec` line ("30 min · 1 outfit · 1 location"),
 // which used to be defined in config.ts and rendered only by pricingPage() — a
 // function nothing routed, so the content was never actually shown to anyone.
@@ -616,10 +600,10 @@ for (const width of reviewWidths) {
       desktopFrameFits: innerWidth <= 1000 || (() => {
         const shell = document.querySelector('.shell').getBoundingClientRect();
         return Math.abs(shell.left) <= 1 && Math.abs(shell.right - document.documentElement.clientWidth) <= 1 &&
-          getComputedStyle(document.body).backgroundColor === 'rgb(255, 255, 255)';
+          getComputedStyle(document.body).backgroundColor === 'rgb(246, 246, 246)';
       })(),
       headingsFit: [...document.querySelectorAll('main h1, main h2')].every(heading => heading.scrollWidth <= heading.clientWidth + 1),
-      fontsLoaded: ['Montserrat', 'Playfair Display'].every(family => [...document.fonts].some(face => face.family.replace(/["']/g, '') === family && face.status === 'loaded')),
+      fontsLoaded: ['Montserrat', 'Instrument Serif'].every(family => [...document.fonts].some(face => face.family.replace(/["']/g, '') === family && face.status === 'loaded')),
       priceTops: [...document.querySelectorAll('.pkg__price')].map(price => price.getBoundingClientRect().top),
       bandHref: document.querySelector('.hcta__btn')?.getAttribute('href'),
       bandFits: [...document.querySelectorAll('main .hcta')].every(band => {
@@ -633,7 +617,7 @@ for (const width of reviewWidths) {
     check(`review ${route} ${width}: page loaded`, !!state.heading, state.heading);
     check(`review ${route} ${width}: no broken images`, state.broken === 0, state.broken);
     check(`review ${route} ${width}: no overflow`, state.overflow <= 0, state.overflow);
-    if (width > 1000) check(`review ${route} ${width}: full-width white desktop frame`, state.desktopFrameFits);
+    if (width > 1000) check(`review ${route} ${width}: full-width off-white desktop frame`, state.desktopFrameFits);
     check(`review ${route} ${width}: headings fit`, state.headingsFit);
     check(`review ${route} ${width}: local fonts loaded`, state.fontsLoaded);
     check(`review ${route} ${width}: booking band fits`, state.bandFits);
@@ -669,19 +653,6 @@ for (const width of reviewWidths) {
         writeFileSync(`${OUT}/04-services-${width}-packages.png`,Buffer.from(packages.result.data,'base64'));
       }
     }
-    if (route === 'home') {
-      const strip = await evaluate(`(() => {
-        const grid = document.querySelector('.hstrip__grid');
-        return { fits:grid.scrollWidth <= grid.clientWidth + 1,
-          tracks:getComputedStyle(grid).gridTemplateColumns.split(' ').length,
-          count:grid.querySelectorAll('.hstrip__item').length,
-          widths:[...grid.querySelectorAll('.hstrip__item')].filter(frame => frame.getClientRects().length > 0).map(frame => frame.getBoundingClientRect().width),
-          width:grid.getBoundingClientRect().width };
-      })()`);
-      check(`review home ${width}: four showcase images`, strip.count === 4);
-      check(`review home ${width}: correct showcase columns`, strip.fits && strip.tracks === (width < 760 ? 3 : 4));
-      if (width <= 760) check(`review home ${width}: images fit the mobile showcase`, strip.widths.length === 4 && strip.widths.every(frame => frame > 0 && frame <= strip.width));
-    }
     if (route === 'portfolio') {
       const wall = await evaluate(`(() => ({
         visible:[...document.querySelectorAll('.pf-cell')].filter(cell => !cell.closest('details:not([open])')).length,
@@ -692,12 +663,12 @@ for (const width of reviewWidths) {
       check(`review portfolio ${width}: disclosure appears only on phones`, wall.more === (width <= 760));
       check(`review portfolio ${width}: correct column count`, Number(wall.cols) === (width <= 760 ? 2 : 3));
       if (width <= 760) {
-        check(`review portfolio ${width}: icon-only disclosure remains accessible and centred`, await evaluate(`(() => {
+        check(`review portfolio ${width}: disclosure visibly names the remaining photographs`, await evaluate(`(() => {
           const summary=document.querySelector('.pf-more__toggle'), icon=summary.querySelector('svg');
           const label=summary.querySelector('.pf-more__closed'), rect=summary.getBoundingClientRect();
           const parent=summary.parentElement.getBoundingClientRect(), style=getComputedStyle(label);
-          return label.textContent==='Show more images' && style.clipPath==='inset(50%)' &&
-            label.getBoundingClientRect().width<=1 && icon.getAttribute('aria-hidden')==='true' &&
+          return label.textContent==='Show 20 more photographs' && style.clipPath==='none' &&
+            label.getBoundingClientRect().width>44 && icon.getAttribute('aria-hidden')==='true' &&
             rect.width>=44 && rect.height>=44 && Math.abs((rect.left+rect.right-parent.left-parent.right)/2)<=1;
         })()`));
       }
@@ -713,31 +684,20 @@ for (const width of reviewWidths) {
     if (route === 'home') {
       const layout = await evaluate(`(() => {
         const rect = selector => document.querySelector(selector).getBoundingClientRect();
-        const bar = rect('.site-header'), title = rect('.hero__title'), photo = rect('.hero__fig');
-        const arrows = rect('.hero__controls'), info = rect('.hero__info');
+        const header = rect('.site-header'), photo = rect('.hero__fig'), action = rect('.hero__explore');
+        const source = document.querySelector('.hero__fig img').currentSrc;
         return {
-          underline: !!document.querySelector('.hero__h .hero__underline[aria-hidden=true]') && !document.querySelector('.hero__media .ink-stroke'),
-          followsHeader: title.top >= bar.bottom - 1,
-          sideBySide: photo.left >= title.right - 1,
-          mobileOrder: photo.top >= title.bottom - 1 && arrows.top >= photo.bottom - 1 && info.top >= arrows.bottom - 1,
-          ratio: photo.width / photo.height
+          overlay: Math.abs(header.top - photo.top) <= 1 && header.bottom < photo.bottom,
+          fullBleed: photo.left <= 1 && photo.right >= innerWidth - 1,
+          responsiveSource: source.includes('home-landscape') === matchMedia('(min-width: 760px) and (min-aspect-ratio: 6/5)').matches,
+          fits: action.top >= photo.top && action.bottom <= innerHeight && document.documentElement.scrollHeight <= innerHeight + 1,
+          single: document.querySelectorAll('main img').length === 1 && !document.querySelector('footer'),
+          toWork: document.querySelector('.hero__explore').getAttribute('href') === './portfolio.html'
         };
       })()`);
-      check(`review home ${width}: ink stays with the headline`, layout.underline);
-      check(`review home ${width}: responsive headline, image and controls`,
-        layout.followsHeader && (width < 760 ? layout.mobileOrder && Math.abs(layout.ratio - 1.2) < .02 : layout.sideBySide && Math.abs(layout.ratio - 1.1) < .02), JSON.stringify(layout));
+      check(`review home ${width}: one full-height portrait and a visible link to Work`, Object.values(layout).every(Boolean), JSON.stringify(layout));
       const firstScreen = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
       writeFileSync(`${OUT}/01-home-${width}-viewport.png`, Buffer.from(firstScreen.result.data, 'base64'));
-      await evaluate(`scrollTo(0, document.querySelector('.hstrip').offsetTop + 80)`);
-      await sleep(150);
-      const header = await evaluate(`(() => {
-        const header = document.querySelector('.site-header');
-        return { top: header.getBoundingClientRect().top, background: getComputedStyle(header).backgroundColor };
-      })()`);
-      check(`review home ${width}: menu stays visible while scrolling`, Math.abs(header.top) <= 1 && header.background === 'rgb(255, 255, 255)', JSON.stringify(header));
-      if (width === 390 || width === 1440) await shot(`01-home-${width}-scrolled.png`);
-      await evaluate(`scrollTo(0, 0)`);
-      await sleep(100);
     }
     if (route === 'portfolio' && width <= 760) {
       await evaluate(`window.reviewTopTen=[...document.querySelector('.pf-rows').querySelectorAll('.pf-cell')].map(cell=>cell.getBoundingClientRect().top+scrollY); document.querySelector('.pf-more__toggle').focus({preventScroll:true})`);

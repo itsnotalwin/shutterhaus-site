@@ -49,51 +49,17 @@ for (const viewport of viewports) {
         await page.evaluate(()=>document.fonts.ready);
         await expect(page.locator('h1')).toBeVisible();
         if (route==='home') {
-          if (viewport.width < 760 && !baseline) {
-            const cover = (await page.locator('.hero__fig').boundingBox())!;
-            const title = (await page.locator('.hero__title').boundingBox())!;
-            const header = (await page.locator('.site-header').boundingBox())!;
-            const arrows = (await page.locator('.hero__controls').boundingBox())!;
-            const info = (await page.locator('.hero__info').boundingBox())!;
-            expect(title.y, 'Headline clears the navigation').toBeGreaterThanOrEqual(header.y + header.height - 1);
-            expect(cover.y, 'Photograph follows the headline').toBeGreaterThanOrEqual(title.y + title.height - 1);
-            expect(cover.width / cover.height).toBeCloseTo(1.2, 2);
-            expect(arrows.y).toBeGreaterThanOrEqual(cover.y + cover.height - 1);
-            expect(info.y).toBeGreaterThanOrEqual(arrows.y + arrows.height - 1);
+          const photograph = page.locator('.hero__fig img');
+          await photograph.evaluate((image:HTMLImageElement) => image.decode());
+          for (const size of [viewport, {width:viewport.width,height:Math.max(320, viewport.height-180)}, {width:viewport.height,height:viewport.width}, viewport]) {
+            await page.setViewportSize(size);
+            await expect(page.getByRole('link', {name:'Explore the series'})).toBeInViewport();
+            await frames('Home portrait','.hero__fig',true);
           }
-          await page.evaluate(()=>window.scrollTo({top:document.querySelector('.hstrip')!.getBoundingClientRect().top+scrollY-100,behavior:'instant'}));
-          if (viewport.width < 760 && !baseline) await expect(page.locator('.site-header')).toHaveClass(/is-solid/);
-          await screenshot('home-grid-initial');
-          for (const cell of await page.locator('.hstrip__item:visible').all()) {
-            await cell.scrollIntoViewIfNeeded();
-            await cell.locator('img').evaluate((image:HTMLImageElement)=>image.decode());
-            await frames('Home lazy-loaded selected work','.hstrip__item',true);
-          }
-          const originalHeight = viewport.height;
-          await page.setViewportSize({width:viewport.width,height:Math.max(320,originalHeight-180)});
-          await frames('Home after browser toolbar resize','.hstrip__item',true);
-          await page.setViewportSize({width:viewport.width<760?844:393,height:viewport.width<760?390:852});
-          await page.evaluate(()=>dispatchEvent(new Event('orientationchange')));
-          await page.waitForTimeout(150);
-          await frames('Home after rotation','.hstrip__item',true);
-          await page.setViewportSize(viewport);
-          await page.evaluate(()=>dispatchEvent(new Event('orientationchange')));
-          await page.waitForTimeout(150);
-          await frames('Home after rotating back','.hstrip__item',true);
-          await page.evaluate(()=>window.scrollTo({top:document.querySelector('.hstrip')!.getBoundingClientRect().top+scrollY-100,behavior:'instant'}));
-          await screenshot('home-grid');
-          if (!baseline) {
-            const opener=page.locator('.hstrip__item').first();
-            await opener.click();
-            await expect(page.locator('.lb')).toBeVisible();
-            await page.locator('.lb__x').click();
-            await expect(opener).toBeFocused();
-          }
-          await frames('Home hero','.hero__fig picture',false);
         }
         if (route==='services') {
           for (const tier of ['Starter','Essential','Signature','Social']) {
-            await page.locator(`[name="package-view"][value="${tier}"]`).check();
+            if (viewport.width <= 760) await page.locator(`[name="package-view"][value="${tier}"]`).check();
             const card=page.locator(`.pkg[data-package="${tier}"]`);
             await card.scrollIntoViewIfNeeded();
             await card.locator('img').evaluate((image:HTMLImageElement)=>image.decode());
@@ -105,9 +71,9 @@ for (const viewport of viewports) {
           await image.evaluate((image:HTMLImageElement)=>image.decode());
         }
         await frames(`${route} intro`,'.work-tile__photo,.about__fig',false);
-        if (!baseline && (route === 'home' || route === 'portfolio')) {
-          const frameErrors = await page.locator('.hstrip__item, .work-tile').evaluateAll(tiles => tiles.map(tile => {
-            const {width, height} = tile.getBoundingClientRect();
+        if (!baseline && route === 'portfolio') {
+          const frameErrors = await page.locator('.work-tile').evaluateAll(tiles => tiles.map(tile => {
+            const {width, height} = tile.querySelector(".work-tile__photo")!.getBoundingClientRect();
             const img = tile.querySelector("img")!;
             // Responsive image intrinsic dimensions are rounded to whole CSS pixels.
             const ratio = width / height;
@@ -133,7 +99,6 @@ for (const viewport of viewports) {
         measurements.push({route,overflow,photos});
         if(!baseline) expect(overflow,`${route} horizontal overflow`).toBe(false);
         await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
-        if (route==='home' && viewport.width < 760 && !baseline) await expect(page.locator('.site-header')).not.toHaveClass(/is-solid/);
         await screenshot(route,true);
         if (route==='contact') {
           const burger=page.locator('.burger');
@@ -226,7 +191,7 @@ test('393px and 844px safe areas keep menu controls whole and page backgrounds c
       await page.screenshot({path:`${folder}/safe-footer-${route}-${viewport.width}.jpg`,type:'jpeg',quality:85,scale:'css'});
       const button=page.locator('.burger');await button.click();
       await expect(button).toHaveAttribute('aria-expanded','true');
-      await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content','#111111');
+      await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content','#252525');
       // Wait for the line rotation before measuring the final close glyph.
       await page.waitForTimeout(220);
       const menu=await page.evaluate(()=>{
@@ -236,7 +201,7 @@ test('393px and 844px safe areas keep menu controls whole and page backgrounds c
         return {bottom:r.bottom,height:innerHeight,controlVisible:outer.top>=0&&outer.bottom<=innerHeight&&outer.left>=0&&outer.right<=innerWidth,art:getComputedStyle(nav,'::after').content,background:getComputedStyle(document.documentElement).backgroundColor,lines};
       });
       expect(Math.abs(menu.bottom-menu.height)).toBeLessThanOrEqual(1);
-      expect(menu.art).toBe('none');expect(menu.background).toBe('rgb(17, 17, 17)');
+      expect(menu.art).toBe('none');expect(menu.background).toBe('rgb(37, 37, 37)');
       expect(menu.controlVisible,`${route} close button stays in the viewport after scrolling`).toBe(true);
       expect(menu.lines.every(l=>l.inside)).toBe(true);
       expect(menu.lines).toHaveLength(3);
@@ -244,7 +209,31 @@ test('393px and 844px safe areas keep menu controls whole and page backgrounds c
       expect(Math.abs(menu.lines[0].x-menu.lines[2].x)).toBeLessThan(0.5);
       expect(Math.abs(menu.lines[0].y-menu.lines[2].y)).toBeLessThan(0.5);
       await page.screenshot({path:`${folder}/safe-menu-${route}-${viewport.width}.jpg`,type:'jpeg',quality:85,scale:'css'});
-      await button.click();await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content','#ffffff');
+      await button.click();await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content','#f6f6f6');
+      if (route === 'portfolio') {
+        await page.locator('.pf-cell').first().click();
+        const viewer = page.getByRole('dialog', {name:'Photo viewer'});
+        const zoom = viewer.getByRole('button', {name:'Zoom in'});
+        await expect(zoom).toBeVisible();
+        const bounds = await viewer.evaluate(dialog => ({
+          close: dialog.querySelector('.lb__x')!.getBoundingClientRect().top,
+          previous: dialog.querySelector('.lb__nav--p')!.getBoundingClientRect().top,
+          nextBottom: dialog.querySelector('.lb__nav--n')!.getBoundingClientRect().bottom,
+          photoBottom: dialog.querySelector('.lb__img')!.getBoundingClientRect().bottom,
+          insetTop: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')),
+          insetBottom: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')),
+          height: innerHeight,
+        }));
+        expect(bounds.close).toBeGreaterThanOrEqual(bounds.insetTop);
+        expect(bounds.nextBottom).toBeLessThanOrEqual(bounds.height - bounds.insetBottom);
+        expect(bounds.photoBottom).toBeLessThanOrEqual(bounds.previous);
+        await zoom.click();
+        await expect(viewer.getByRole('button', {name:'Zoom out'})).toHaveAttribute('aria-pressed', 'true');
+        await viewer.getByRole('button', {name:'Next', exact:true}).click();
+        await expect(zoom).toBeVisible();
+        await viewer.getByRole('button', {name:'Close', exact:true}).click();
+        await expect(page.locator('.pf-cell').first()).toBeFocused();
+      }
       results.push({route,viewport,geometry,menu});
     }
   }

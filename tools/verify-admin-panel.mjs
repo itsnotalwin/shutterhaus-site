@@ -63,7 +63,11 @@ try {
   await until("window.__adminMock.photos.some(p=>p.filename.startsWith('uploaded-'))");
   await until("document.querySelector('.admin-notice').textContent.includes('uploaded')");
   check('upload stays hidden until it is selected and published',await evaluate("window.__adminMock.photos.find(p=>p.filename.startsWith('uploaded-')).visible===false && window.__adminMock.published.wall.length===29"));
-  check('browser prepares a correctly proportioned JPEG no larger than 1800px',await evaluate("(()=>{const p=window.__adminMock.photos.find(p=>p.filename.startsWith('uploaded-'));return p.width>0 && p.height>0 && Math.max(p.width,p.height)<=1800 && p.filename.endsWith('.jpg');})()"));
+  const uploadSource=fixture.photos.find(photo=>photo.filename==='54-img-0164.jpg');
+  check('browser preserves a portfolio export within the 3000px limit',await evaluate(`(() => {
+    const photo = window.__adminMock.photos.find(photo => photo.filename.startsWith('uploaded-'));
+    return photo.width === ${uploadSource.width} && photo.height === ${uploadSource.height} && photo.filename.endsWith('.jpg');
+  })()`));
   await click('[data-add="uploaded-54-img-0164.jpg"]');await click('#admin-publish');
   check('uploaded photo reaches the published selection',await evaluate("window.__adminMock.published.wall.includes('uploaded-54-img-0164.jpg') && window.__adminMock.published.photos.find(p=>p.filename.startsWith('uploaded-')).visible"));
   await click('[data-tab="library"]');await click('[data-hide="uploaded-54-img-0164.jpg"]');await click('#admin-publish');
@@ -74,7 +78,6 @@ try {
   // Exercise the real public bundle and Supabase response parsing with UUID
   // identities, an uploaded photo and an odd-sized published wall. Only HTTP
   // responses are replaced; the public renderer and client remain untouched.
-  const uploadSource=fixture.photos.find(p=>p.filename==='54-img-0164.jpg');
   const upload={id:'00000000-0000-4000-8000-000000000099',filename:'browser-upload.jpg',url:fixture.uploadURL,width:uploadSource.width,height:uploadSource.height,visible:true,album:'photo',sort_order:99,alt:'Uploaded photograph'};
   const live=fixture.photos.map((p,i)=>({...p,id:`00000000-0000-4000-8000-${String(i).padStart(12,'0')}`})).concat(upload);
   const wall=fixture.composition.wallRows.flat().slice(0,4).concat(upload.filename);

@@ -65,6 +65,7 @@ export interface PricingTier {
   fit: string;
   /** duration / outfits / locations, shown as a compact spec line */
   spec: string;
+  editedPhotos: number;
   bullets: string[];
   /** marks the recommended tier in the UI */
   popular?: boolean;

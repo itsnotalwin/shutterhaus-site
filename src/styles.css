@@ -312,23 +312,6 @@ img { display: block; max-width: 100%; }
   padding-top: 6px;
 }
 
-/* NO FILTER ON PHOTOGRAPHS — deliberately.
- *
- * Alwin's instruction, 2026-10-02: "REMOVE THE GREY COVERING ON THE PHOTOS —
- * PHOTOS MUST STAY EXACTLY AS THEY WERE UPLOADED (full colour, no greyscale
- * filter)". The site's black-and-white look was only ever a CSS `filter` over
- * colour JPEGs, so removing those rules restores the uploaded image and needs
- * nothing else: no re-encode, no build step, no derivative changes. The files
- * on disk and in Supabase were never touched by it.
- *
- * Nothing replaces the filter. Do not reintroduce a greyscale, sepia,
- * desaturation or brightness tweak here — a photography site that grades his
- * own work is second-guessing the photographer, and the rejection was of the
- * whole idea, not of one particular value.
- *
- * There is deliberately no rule in this file that references the shell's
- * black-and-white class any more, so nothing downstream has to know about it. */
-
 /* --------------------------------------------------------- contact */
 
 .contact {
@@ -527,139 +510,6 @@ img { display: block; max-width: 100%; }
 .empty { padding: 60px 0; }
 .empty p { margin: 0 0 6px; font-size: 14px; }
 .empty a { border-bottom: 1px solid var(--ink); }
-
-/* -------------------------------------------------------- lightbox */
-
-.lb {
-  position: fixed;
-  inset: 0;
-  /* Fully opaque. At 0.96 the page behind stayed faintly visible through the
-     backdrop — the header, the nav and the neighbouring thumbnails all ghosted
-     through behind the photograph, which reads as a rendering bug rather than
-     as a deliberate scrim. A photo viewer wants the photo and nothing else. */
-  background: #0c0c0c;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-}
-.lb[hidden] { display: none; }
-/* The zoom stage and its image.
- *
- * `.lb__stage` exists so the swipe handler's `translateX` and the zoom's
- * `scale` cannot both write to one `transform`. They are separate elements:
- * the stage takes the zoom, the image keeps the drag. Before this, both wrote
- * to `.lb__img` and whichever ran last won, so a zoomed photo could not be
- * swiped and a swiped photo snapped back to unzoomed.
- *
- * `overflow: hidden` clips the 2x scale to the viewport, which is what makes
- * the zoom read as "closer" instead of as a photo that has grown and pushed
- * the layout around. */
-.lb__stage {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  transform: scale(1);
-  transition: transform 180ms ease;
-  /* Stacking, measured with elementFromPoint rather than assumed.
-   *
-   * The stage was originally an in-flow flex child while Close and the arrows
-   * are `position: absolute`. An absolutely positioned box paints ABOVE an
-   * in-flow one regardless of DOM order, so the stage covered all three
-   * controls -- elementFromPoint returned IMG.lb__img for close, prev and next,
-   * BOTH unzoomed and zoomed. Tapping Close still worked when done via
-   * element.click(), which dispatches straight at the node, which is exactly why
-   * an automated check missed it: it bypasses hit-testing entirely.
-   *
-   * The first attempt raised `.lb` to z-index 1002 while zoomed. That was the
-   * wrong lever: `.lb` is the containing block, so raising it changes nothing
-   * about stacking among its own children. Giving the stage and the controls
-   * explicit z-indexes in the same context fixes it in both states. */
-  z-index: 0;
-}
-.lb__x,
-.lb__nav { z-index: 2; }
-.lb__cap { z-index: 1; }
-/* No transition while dragging: the photo must track the finger 1:1 with no
- * easing, the same rule the swipe handler already follows. */
-.lb__stage.is-zoomed { transform: scale(2); }
-
-@media (prefers-reduced-motion: reduce) {
-  .lb__stage { transition: none; }
-}
-
-.lb__img {
-  max-width: 92vw;
-  max-height: 86vh;
-  object-fit: contain;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-user-drag: none;
-}
-.lb__cap {
-  position: absolute;
-  /* 18px + the home-indicator inset. The caption was measured at 18px from
-     the bottom of the viewport, which on an iPhone 16 is inside the 34px
-     home-indicator band — the swipe target sits on top of the caption. */
-  bottom: calc(18px + var(--sab));
-  left: 0;
-  right: 0;
-  text-align: center;
-  color: #fff;
-  font-size: 12px;
-  opacity: 0.75;
-  margin: 0;
-  padding: 0 20px;
-}
-.lb__x,
-.lb__nav {
-  position: absolute;
-  background: none;
-  border: 0;
-  color: #fff;
-  cursor: pointer;
-  font-size: 30px;
-  line-height: 1;
-  opacity: 0.7;
-  padding: 10px 16px;
-}
-/* The audit measured this close button at y=18px on an iPhone 16, which is
-   inside the 59px Dynamic Island band: the pill is drawn over the island and
-   part of the tap target is unreachable. top is 12px + the top inset, and the
-   side insets join it so the control stays inside the rounded corners in
-   landscape, where the island moves to a left or right inset. */
-.lb__x { top: calc(12px + var(--sat)); right: calc(18px + var(--sar)); font-size: 34px; }
-.lb__nav--p { left: calc(14px + var(--sal)); }
-.lb__nav--n { right: calc(14px + var(--sar)); }
-.lb__x:hover, .lb__nav:hover { opacity: 1; }
-
-/* Each control holds a glyph AND a word. Glyphs by default (the home page's
-   lightbox, which is locked); words only when opened from the portfolio wall. */
-.lb__t { display: none; }
-.lb--wall .lb__g { display: none; }
-.lb--wall .lb__t { display: inline; }
-.lb--wall .lb__x,
-.lb--wall .lb__nav {
-  font: 11px/1 var(--font-mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.9;
-  min-height: 44px;
-  padding: 0 16px;
-}
-.lb--wall .lb__x { top: 18px; right: 22px; font-size: 11px; }
-/* "02 / 50" counter instead of the alt text, in the same mono voice. */
-.lb--wall .lb__cap {
-  font: 11px/1 var(--font-mono);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  opacity: 0.85;
-  bottom: 22px;
-}
 
 /* =============================================================
    ADMIN
@@ -1336,25 +1186,6 @@ code {
        outcome. */
   }
 
-/* --------------------------------------------------------- dark mode
-   NOT IMPLEMENTED, on purpose. Recording the reasoning so it is not
-   re-litigated every audit: this is a photography site, and the palette is
-   --ink #111 on --paper #fff with photographs as the only colour in the
-   document. Inverting that to a dark theme does not just swap two tokens —
-   the hero scrim, the lightbox backdrop (#0c0c0c), the .cell placeholder
-   grey and the white-on-photo header type are all tuned against a white
-   page, and every ratio measured in this file was measured on it. Shipping
-   a dark mode means re-deriving that whole set, and a plausible-looking
-   inversion with unverified ratios is a worse outcome than a site that is
-   honestly light-only. The monochrome brand used to make this look like a free
-      win — photographs were filtered grey, so an inversion "carried over almost
-      unchanged". Photographs now render in full colour exactly as uploaded, which
-      is the opposite case: a dark UI would put a colour image against a dark
-      ground and force the whole set of measured ratios to be re-derived.
-   If it is ever wanted, the work is: re-run mobile-audit/a11y/contrast.py
-   with a prefers-color-scheme: dark capture and hold the same thresholds. */
-
-
 /* ---- image theft deterrence, page-wide ----------------------------------
  *
  * HONEST LIMIT: this cannot stop anyone who is determined. The bytes are
@@ -1384,8 +1215,6 @@ img,
 .shell--over .social { --social-bg: rgba(12, 12, 12, 0.85); }
 .cico--wa { fill: none; stroke: currentColor; stroke-width: 1.15; }
 
-/* Reset browser chrome around the native photograph controls and dialog. */
+/* Reset browser chrome around the native photograph controls. */
 .photo-trigger { display: block; width: 100%; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; cursor: zoom-in; text-align: inherit; }
 .photo-trigger .cell { display: block; }
-dialog.lb { margin: 0; padding: 0; border: 0; width: 100%; height: 100%; max-width: none; max-height: none; }
-button.lb__stage { padding: 0; border: 0; background: none; }

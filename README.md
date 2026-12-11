@@ -15,10 +15,11 @@ live domain. Review the actual deployed pages before proposing visual changes.
 Do not use historical screenshots or an older checkout as the approved design.
 Branch recovery tags are recorded in [docs/BRANCH_CONSOLIDATION.md](docs/BRANCH_CONSOLIDATION.md).
 
-The current desktop, mobile and brand boards use Playfair Display, Montserrat,
-white pages, fine rules and one ink underline beneath the Home headline. Home opens with “Portraits worth
-keeping.” The six manual frames dissolve after loading and follow the visitor’s reduced-motion preference. Work groups the photographer’s originals into Portraits, On location,
-Social content, Landscapes and Families. [Design notes and screenshots](DESIGN.md).
+The public design follows the approved full-bleed Home portrait. Instrument
+Serif, Montserrat, charcoal and off-white carry through Work, About, Sessions and
+Contact. Work presents the photographer’s images in black and white across five collections, with
+a keyboard-accessible photo viewer. [Current design guide](DESIGN.md).
+
 
 ## Run locally
 
@@ -120,8 +121,8 @@ The audit never signs in, publishes gallery changes or submits an enquiry.
 | `docs/` | Operational guidance and branch recovery records |
 | `.github/workflows/` | Build, deployment and live visual audit |
 
-Root public HTML files are generated build inputs. Edit the renderers or metadata
-and run `npm run pages`; do not edit generated markup. `interleave-order.json`
+The build generates the five public HTML pages and the sitemap from source.
+Use `npm run dev` for editing and `npm run build` for release. `interleave-order.json`
 supplies the bundled gallery curation. Preserve photo originals, responsive
 derivatives and font licences.
 
@@ -168,7 +169,7 @@ library metadata and page positions in one transaction. Failed publication keeps
 the draft for retry. Concurrent publication raises a revision conflict instead
 of overwriting another session. **Discard draft** reloads published data.
 
-Uploads are resized to a maximum edge of 1800px and encoded as JPEG. Add accurate
+Uploads are resized to a maximum edge of 3000px and encoded as high-quality JPEG. Add accurate
 image descriptions. To delete an uploaded file permanently, hide it and publish
 first. Bundled originals remain in the library.
 
@@ -192,12 +193,12 @@ Apply the publishing migration before deploying the photo manager.
 
 ## Behavior constraints
 
-- Keep the four-photo Home showcase and bundled hero unless deliberately changing
-  the Home route. Published admin selections can override the bundled photos.
+- Keep the full-bleed Home portrait and link to Work. The photo manager can
+  publish a replacement cover.
 - Portfolio has 30 bundled frames in three packed desktop columns and two phone
   columns. Phones initially show ten with an accessible disclosure for the rest.
-- Retain the current crops on editorial images and package portraits. Portfolio
-  frames keep their natural ratios; package landscapes are shown in full.
+- Retain the established crops on editorial covers and session portraits.
+  Gallery frames and the full-screen viewer show the complete photographs.
 - The compact menu is used through 1000px. Height-only viewport changes must not
   rebuild pages. Rotation must retain enquiry drafts and package choice.
 - Contact drafts last up to 24 hours in tab session storage and clear after a

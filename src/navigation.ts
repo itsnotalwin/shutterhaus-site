@@ -2,7 +2,7 @@
 export function mountNavigation(syncHeader: () => void): { close: () => void; destroy: () => void } {
   const button = document.querySelector<HTMLButtonElement>(".burger");
   const nav = document.getElementById("site-nav");
-  const main = document.querySelector<HTMLElement>(".main");
+  const background = document.querySelectorAll<HTMLElement>(".main, .site-footer, .skip-link, .site-header .logo");
   if (!button || !nav) return { close: () => {}, destroy: () => {} };
   const controller = new AbortController();
   const options = { signal: controller.signal };
@@ -11,7 +11,7 @@ export function mountNavigation(syncHeader: () => void): { close: () => void; de
   scrim.className = "nav-scrim";
   scrim.setAttribute("aria-hidden", "true");
   const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  const pageTheme = theme?.content ?? "#ffffff";
+  const pageTheme = theme?.content ?? "#f6f6f6";
   let open = false;
 
   function set(next: boolean): void {
@@ -23,9 +23,9 @@ export function mountNavigation(syncHeader: () => void): { close: () => void; de
     button!.classList.toggle("is-on", open);
     nav!.classList.toggle("is-open", open);
     nav!.inert = mobile.matches && !open;
-    if (main) main.inert = open;
+    for (const element of background) element.inert = open;
     document.body.classList.toggle("nav-open", open);
-    if (theme) theme.content = open ? "#111111" : pageTheme;
+    if (theme) theme.content = open ? "#252525" : pageTheme;
     document.documentElement.classList.toggle("nav-locked", open);
     if (open) {
       document.body.appendChild(scrim);

@@ -28,7 +28,7 @@ let notice = '';
 let errorNotice = false;
 const clone = <T>(value: T): T => structuredClone(value);
 const key = () => `shutterhaus-gallery-draft-v2:${account}`;
-const label = (g: Group) => g === 'wall' ? 'Portfolio' : g === 'strip' ? 'Home photos' : 'Home hero';
+const label = (g: Group) => g === 'wall' ? 'Portfolio' : g === 'strip' ? 'Saved home photos' : 'Home hero';
 const sequence = (g: Group) => g === 'hero' ? [draft.hero] : draft[g];
 const photo = (file: string) => draft.photos.find(p => p.filename === file);
 
@@ -56,7 +56,12 @@ function fileCard(file: string, index: number): string {
 }
 function editor(): string {
   const files = sequence(group);
-  return `<div class="admin-section-head"><div><h2>${label(group)}</h2><p>${group==='hero'?'The first photograph on your home page.':group==='strip'?'Up to six photographs below the hero.':'Drag to reorder, or use the arrow buttons.'}</p></div>
+  const description = {
+    hero: 'The photograph shown on your home page.',
+    strip: 'This selection comes from the earlier home layout. The current homepage displays the hero photograph.',
+    wall: 'Drag to reorder, or use the arrow buttons.',
+  }[group];
+  return `<div class="admin-section-head"><div><h2>${label(group)}</h2><p>${description}</p></div>
     <div class="admin-field"><label for="page-group">Edit section</label><select id="page-group">${(['wall','strip','hero'] as Group[]).map(g=>`<option value="${g}" ${group===g?'selected':''}>${label(g)}</option>`).join('')}</select></div></div>
     <div class="editor-grid ${group==='hero'?'editor-grid--hero':''}">${files.map(fileCard).join('')}</div>
     ${!files.length?'<p class="admin-empty">No photos selected. Add a photo from your library.</p>':''}
@@ -205,12 +210,13 @@ async function resize(file: File): Promise<{file:File;width:number;height:number
   if(!file.type.startsWith('image/') && !/\.(jpe?g|png|webp|heic|heif|avif)$/i.test(file.name))throw new Error('Choose an image file.');
   const bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});
   try {
-    const scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
+    const scale=Math.min(1,3000/Math.max(bitmap.width,bitmap.height));
     const width=Math.max(1,Math.round(bitmap.width*scale)),height=Math.max(1,Math.round(bitmap.height*scale));
     const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
     const ctx=canvas.getContext('2d');if(!ctx)throw new Error('This browser cannot prepare images.');
+    ctx.imageSmoothingQuality='high';
     ctx.drawImage(bitmap,0,0,width,height);
-    const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/jpeg',.86));
+    const blob=await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));
     if(!blob)throw new Error('The image could not be prepared.');
     return {file:new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}),width,height};
   } finally {bitmap.close();}
@@ -262,7 +268,7 @@ function preview():void {
   const render=(page:string)=>{
     setLiveHome(draft.strip,draft.hero);
     const ids=new Map(draft.photos.map(p=>[p.filename,p.id]));setLiveRows(draft.wall.length?[draft.wall.map(f=>ids.get(f)!)]:[]);
-    modal.innerHTML=`<div class="admin-preview__bar"><strong>Draft preview</strong><select aria-label="Preview page"><option value="portfolio" ${page==='portfolio'?'selected':''}>Portfolio</option><option value="home" ${page==='home'?'selected':''}>Home</option></select><button type="button" autofocus>Close</button></div><div class="admin-preview__content">${page==='home'?homePage(draft.photos,2):portfolioPage(draft.photos)}</div>`;
+    modal.innerHTML=`<div class="admin-preview__bar"><strong>Draft preview</strong><select aria-label="Preview page"><option value="portfolio" ${page==='portfolio'?'selected':''}>Portfolio</option><option value="home" ${page==='home'?'selected':''}>Home</option></select><button type="button" autofocus>Close</button></div><div class="admin-preview__content">${page==='home'?homePage(draft.photos):portfolioPage(draft.photos)}</div>`;
     modal.querySelector('button')!.onclick=()=>modal.close();
     modal.querySelector('select')!.onchange=e=>render((e.target as HTMLSelectElement).value);
   };

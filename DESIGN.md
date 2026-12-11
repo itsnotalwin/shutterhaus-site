@@ -1,7 +1,126 @@
-# Shutterhaus public presentation
+---
+name: Shutterhaus Visuals
+description: Photograph-led editorial design for Gauteng’s on-location photography portfolio.
+colors:
+  ink: "#202020"
+  paper: "#f6f6f6"
+  charcoal: "#414141"
+  grey: "#606060"
+  line: "#d3d3d3"
+  wash: "#e9e9e9"
+  deep: "#252525"
+  field-border: "#757575"
+  white: "#fff"
+  viewer-backdrop: "#0c0c0c"
+typography:
+  display:
+    fontFamily: "Instrument Serif, Georgia, serif"
+    fontSize: "clamp(46px, 6.4vw, 96px)"
+    fontWeight: 400
+    lineHeight: 0.94
+    letterSpacing: "-.025em"
+  headline:
+    fontFamily: "Instrument Serif, Georgia, serif"
+    fontSize: "clamp(60px, 7vw, 96px)"
+    fontWeight: 400
+    lineHeight: 0.96
+    letterSpacing: "-.023em"
+  title:
+    fontFamily: "Instrument Serif, Georgia, serif"
+    fontSize: "clamp(34px, 3vw, 48px)"
+    fontWeight: 400
+    lineHeight: 0.96
+    letterSpacing: "-.023em"
+  body:
+    fontFamily: 'Montserrat, "Helvetica Neue", Arial, sans-serif'
+    fontSize: "15px"
+    fontWeight: 450
+    lineHeight: 1.6
+  button:
+    fontFamily: 'Montserrat, "Helvetica Neue", Arial, sans-serif'
+    fontSize: "13px"
+    fontWeight: 600
+    lineHeight: 1.5
+    letterSpacing: ".01em"
+  field:
+    fontFamily: 'Montserrat, "Helvetica Neue", Arial, sans-serif'
+    fontSize: "16px"
+    fontWeight: 450
+    lineHeight: 1.4
+rounded:
+  square: "0px"
+  control: "4px"
+spacing:
+  page-gutter: "clamp(30px, 4.6vw, 74px)"
+  photo-gap: "clamp(12px, 1.4vw, 22px)"
+  phone-gutter: "clamp(17px, 6.4vw, 34px)"
+components:
+  button-primary:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    typography: "{typography.button}"
+    rounded: "{rounded.control}"
+    height: "47px"
+  button-line:
+    backgroundColor: "transparent"
+    textColor: "{colors.ink}"
+    typography: "{typography.button}"
+  text-field:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    typography: "{typography.field}"
+    rounded: "{rounded.control}"
+    padding: "11px 12px"
+  desktop-nav-link:
+    textColor: "{colors.ink}"
+  featured-package:
+    backgroundColor: "{colors.wash}"
+    padding: "0 0 18px"
+---
 
-The 25 November 2026 desktop, mobile and brand boards guide the five public pages. Playfair Display headings and Montserrat text sit on a white page with fine rules, square buttons and a single tapered ink underline beneath “keeping.” The desktop Home pairs “Portraits worth keeping.” with a wider portrait and six manually controlled frames. The frame counter, progress line and arrows sit under the picture. On phones the headline precedes the photograph, arrows, introduction and booking button.
+# Design System: Shutterhaus Visuals
 
-Every photograph comes from the Shutterhaus collection. The Home cover is Alwin’s windblown outdoor portrait. Selected Work opens with three 4:5 portraits. The family group closes the homepage at its original landscape ratio. On Work, the Landscapes collection precedes Families. Both use the full photograph edge to edge. Alwin shoots on location. Visitors can still enquire about couples photography.
+## Overview
 
-The Home and Sessions screenshots in this directory and in `src/` are full-page captures from 1 December 2026. `SCREENSHOT.png` and `SCREENSHOT-MOBILE.png` show Home at 1440 × 900 and 390 × 844 viewports. The Sessions captures show the Work-style 4:5 crops in the desktop comparison and phone picker. See [the source design notes](src/DESIGN.md) for responsive behavior.
+**Creative North Star: "Photograph-led editorial"**
+
+Shutterhaus pairs Alwin Newman’s photography with Instrument Serif, quiet type and off-white paper. Home invites visitors into Work through one full-bleed portrait. The inner pages give the images space and keep booking details easy to scan.
+
+- Alwin’s photographs in black and white
+- Instrument Serif headlines and Montserrat controls
+- Off-white paper, charcoal panels and visible keyboard focus
+
+## Colors
+
+Off-white paper is the surface for Work, About, Sessions and Contact. Use charcoal for the Work booking panel and the contact details, and pale grey for the featured session and enquiry form. Home uses off-white type over the photograph, with a fade behind the navigation and action for contrast.
+
+## Typography
+
+Instrument Serif is the display face for page titles, package names, prices and section headings. Montserrat handles prose, navigation, controls and form labels. Use sentence case for action labels and page titles.
+
+## Layout
+
+Home fills the viewport with one portrait, the navigation and the link to Work. Wide screens use the original portrait composited over an ImageGen extension of its setting. Narrow screens use the original source photograph.
+
+Work opens with a seated photograph from the homepage shoot, then five collection covers with titles below the frames and a full-frame gallery. About pairs the biography with Alwin’s beach photograph. On phones, Work places Landscapes and Families side by side at their natural ratios. Sessions puts prices, shoot specifications, photo counts and enquiry links above the package photographs. Its phone picker shows the price and duration of each choice. Contact places email and WhatsApp in the introduction, above the form on phones.
+
+## Elevation & Depth
+
+Use neutral surface fills and fine rules for structure. The full-bleed hero and collection labels use dark fades for legible text. The photo viewer frames the photograph with charcoal control bars. Zoom and Close sit above the photograph. The count sits alongside Zoom and Close. Nearby thumbnails, Previous and Next sit below, clear of device insets. Phone visitors see a screen-sized image on opening. Zoom requests the largest published image and supports dragging to inspect detail.
+
+## Shapes
+
+Photographs have square edges. Controls have a 4 px radius. Portrait and session thumbnails use 4:5 frames. The landscape and family collection covers show the complete photograph.
+
+## Components
+
+- **Navigation** places a white wordmark and outlined booking action over Home. Inner pages use charcoal on off-white paper. The compact header opens a keyboard-accessible drawer.
+- **Buttons** use a compact silhouette with sentence-case Montserrat labels and a visible outline on keyboard focus.
+- **Fields** have visible labels above the input, a thin grey border and a stronger ink border for invalid values.
+- **Package cards** align their photographs, details and booking links. The featured package uses a pale grey fill and its existing recommendation label.
+
+## Do's and Don'ts
+
+- Do keep original files intact and apply grayscale once to the displayed photograph.
+- Do keep photo controls visible and respect reduced-motion preferences.
+- Do keep session facts in the shared pricing data.

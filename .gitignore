@@ -1,6 +1,12 @@
 # Dependencies and generated output
 node_modules/
 dist/
+/index.html
+/about.html
+/contact.html
+/portfolio.html
+/services.html
+/public/sitemap.xml
 __pycache__/
 *.pyc
 
@@ -14,6 +20,7 @@ __pycache__/
 .idea/
 
 # Browser evidence, reports and temporary design work
+/.impeccable/live/
 shots/
 review/
 test-results/

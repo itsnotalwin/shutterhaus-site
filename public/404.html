@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f6f6f6" />
     <meta name="robots" content="noindex" />
     <title>Page not found | Shutterhaus Visuals</title>
     <script>
@@ -20,26 +21,44 @@
       }
     </script>
     <style>
+      @font-face {
+        font-family: "Instrument Serif";
+        src: url("/fonts/instrument-serif-latin-400-normal.woff2") format("woff2");
+        font-display: swap;
+      }
+      @font-face {
+        font-family: Montserrat;
+        src: url("/fonts/montserrat-latin-wght-normal.woff2") format("woff2");
+        font-weight: 100 900;
+        font-display: swap;
+      }
       body {
         margin: 0;
-        min-height: 100vh;
+        min-height: 100svh;
         display: grid;
         place-items: center;
-        background: #fff;
-        color: #111;
-        font: 14px/1.6 system-ui, sans-serif;
+        background: #f6f6f6;
+        color: #202020;
+        font: 450 15px/1.6 Montserrat, Arial, sans-serif;
         text-align: center;
       }
-      a { color: #111; }
+      main { padding: 32px 22px; }
+      img { width: min(200px, 100%); height: auto; }
+      h1 { margin: 26px 0 20px; font: 400 clamp(48px, 10vw, 78px)/.98 "Instrument Serif", Georgia, serif; letter-spacing: -.023em; }
+      a { color: inherit; text-underline-offset: 3px; }
+      a:focus-visible { outline: 2px solid #202020; outline-offset: 4px; }
+      .home-link { display: inline-flex; align-items: center; min-height: 47px; padding-inline: 17px; border-radius: 4px; background: #202020; color: #f6f6f6; font-size: 13px; font-weight: 600; text-decoration: none; }
+      .home-link:hover { background: #414141; }
     </style>
   </head>
   <body>
     <main>
+      <img src="/brand/wordmark-primary.svg" alt="Shutterhaus Visuals" width="378" height="68" />
       <h1>Page not found.</h1>
-      <p><a href="/">Back to home</a></p>
+      <a class="home-link" href="/">Back to home</a>
+      <noscript>
+        <p>If you were signing in to the admin, <a href="/admin.html">open it here</a>.</p>
+      </noscript>
     </main>
-    <noscript>
-      <p>If you were signing in to the admin, <a href="/admin.html">open it here</a>.</p>
-    </noscript>
   </body>
 </html>

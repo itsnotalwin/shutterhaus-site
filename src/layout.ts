@@ -107,6 +107,7 @@ export function header(active: string): string {
   return `<header class="site-header">
     ${wordmark}
     <button class="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-nav">
+      <span class="burger__label" aria-hidden="true">Menu</span>
       <span class="burger__bars" aria-hidden="true"><i></i><i></i><i></i></span>
     </button>
     <nav class="site-nav" id="site-nav" aria-label="Primary">${nav}</nav>
@@ -116,16 +117,13 @@ export function header(active: string): string {
 }
 
 /** Shared public header, skip link, landmark and footer. */
-export function renderShell(active: string, body: string, over = false): string {
-  // No `is-bw` class. It gated the greyscale filter (styles.css:301) and nothing
-  // else: after the filter was removed on 2026-10-02 at Alwin's instruction,
-  // the class was emitted on every page and matched no rule. Carrying it
-  // suggested a monochrome treatment that no longer exists.
-  return `<div class="shell${over ? " shell--cover" : ""}"><a class="skip-link" href="#main-content">Skip to content</a>${header(active)}<main class="main" id="main-content" tabindex="-1">${body}</main>${footer()}</div>`;
+export function renderShell(active: string, body: string): string {
+  const home = active === "home";
+  return `<div class="shell ${home ? "shell--home" : "shell--interior"}"><a class="skip-link" href="#main-content">Skip to content</a>${header(active)}<main class="main" id="main-content" tabindex="-1">${body}</main>${home ? "" : footer()}</div>`;
 }
 
 function footer(): string {
-  return `<footer class="site-footer"><strong>People. Places. Stories.</strong><small>© ${new Date().getFullYear()} SHUTTERHAUS VISUALS · ${escapeHtml(SITE.contact.location)}</small><div><a href="mailto:${escapeHtml(SITE.contact.email)}">Email</a>${SITE.social.map(s => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.label)}</a>`).join("")}</div></footer>`;
+  return `<footer class="site-footer"><strong>Shutterhaus Visuals</strong><small>© ${new Date().getFullYear()} · ${escapeHtml(SITE.contact.location)}</small><div><a href="mailto:${escapeHtml(SITE.contact.email)}">Email</a>${SITE.social.map(s => `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.label)}</a>`).join("")}</div></footer>`;
 }
 
 export { FONTS };
