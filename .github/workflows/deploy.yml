@@ -96,7 +96,8 @@ jobs:
 
   browser:
     name: Photo layout (${{ matrix.engine }})
-    runs-on: ubuntu-latest
+    # Keep WebKit's system packages on the Ubuntu 24.04 LTS runner.
+    runs-on: ${{ matrix.engine == 'webkit' && 'ubuntu-24.04' || 'ubuntu-latest' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -191,7 +192,7 @@ jobs:
     name: Live Safari scrolling check
     if: github.event_name != 'pull_request'
     needs: deploy
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
