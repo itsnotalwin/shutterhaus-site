@@ -699,8 +699,10 @@ export function homePage(photos: Photo[]): string {
   const visible = photos.filter(photo => photo.visible);
   const hero = visible.find(photo => photo.filename === SITE.heroPhoto) ?? visible[0];
   const windblown = hero?.url === "gallery/22-img-0239.jpg";
-  // The approved portrait gets the full published JPEG at every viewport.
-  const image = hero ? `<figure class="hero__fig${windblown ? " hero__fig--windblown" : ""}"><picture>${windblown ? "" : pictureFor(hero.url, "100vw", hero.width)}
+  const wideCover = windblown
+    ? `<source media="(min-width: 760px) and (min-aspect-ratio: 6/5)" type="image/webp" srcset="./gallery/22-img-0239-home-landscape.webp" />`
+    : "";
+  const image = hero ? `<figure class="hero__fig${windblown ? " hero__fig--windblown" : ""}"><picture>${windblown ? wideCover : pictureFor(hero.url, "100vw", hero.width)}
     <img src="${escapeHtml(windblown ? hero.url : bestDerivative(hero.url, "jpg", hero.width))}" alt="${escapeHtml(hero.alt || "Featured Shutterhaus photograph")}"
       width="${hero.width || 1200}" height="${hero.height || 1600}" decoding="async" loading="eager" fetchpriority="high" />
   </picture></figure>` : "";

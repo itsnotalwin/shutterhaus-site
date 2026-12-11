@@ -33,6 +33,10 @@ for (const route of ['index', 'portfolio', 'about', 'services', 'contact', 'admi
     const path = 'gallery/22-img-0239.jpg';
     const hero = html.match(/<figure class="hero__fig\b[^"]*"[^>]*><picture>[\s\S]*?<img[^>]+src="([^"]+)"/);
     assert.equal(new URL(hero?.[1] ?? '/', origin).pathname, new URL(path, origin).pathname, 'Homepage uses the full portrait');
+    assert.match(html, /gallery\/22-img-0239-home-landscape\.webp/, 'Homepage keeps the wide composition');
+    const widePath = 'gallery/22-img-0239-home-landscape.webp';
+    const wide = Buffer.from(await (await get(widePath)).arrayBuffer());
+    assert.ok(wide.equals(await readFile(new URL('../public/' + widePath, import.meta.url))), 'CDN serves the approved wide composition');
     const served = Buffer.from(await (await get(path)).arrayBuffer());
     const original = await readFile(new URL('../public/' + path, import.meta.url));
     assert.ok(served.equals(original), 'CDN serves the original JPEG bytes');

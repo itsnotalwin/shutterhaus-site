@@ -100,7 +100,7 @@ Instrument Serif is the display face for page titles, package names, prices and 
 
 ## Layout
 
-Home fills the viewport with one portrait, the navigation and the link to Work. The windblown cover uses Alwin’s full 2,065 × 2,400 source photograph, with framing adapted to the viewport.
+Home fills the viewport with one portrait, the navigation and the link to Work. The windblown cover uses Alwin’s full 2,065 × 2,400 source photograph. On wide screens it aligns that portrait over the approved plaza composition, with its edges blended into the wider background.
 
 Work opens with a seated photograph from the homepage shoot, then five collection covers with titles below the frames and a full-frame gallery. About pairs the biography with Alwin’s beach photograph. On phones, Work places Landscapes and Families side by side at their natural ratios. Sessions puts prices, shoot specifications, photo counts and enquiry links above the package photographs. Its phone picker shows the price and duration of each choice. Contact places email and WhatsApp in the introduction, above the form on phones.
 

@@ -140,7 +140,27 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .hero__fig img { object-fit: cover; object-position: 56% 13%; }
 @media (min-width: 760px) and (min-aspect-ratio: 6/5) {
-  .hero__fig--windblown img { object-position: 56% 5%; }
+  @supports (width: 1cqw) {
+    .hero__fig--windblown { container-type: size; overflow: hidden; }
+    .hero__fig--windblown::after {
+      /* The original sits at x=620 in the approved 1536 × 1024 composition.
+         Scale and position it with the same cover fit as the wide photograph. */
+      --wide-width: max(100cqw, 150cqh);
+      --wide-height: calc(var(--wide-width) * 2 / 3);
+      --edge-blend: linear-gradient(90deg, transparent, #000 6% 96%, transparent);
+      content: "";
+      position: absolute;
+      top: calc((100cqh - var(--wide-height)) * .13);
+      left: calc((100cqw - var(--wide-width)) * .56 + var(--wide-width) * 620 / 1536);
+      width: calc(var(--wide-height) * 2065 / 2400);
+      height: var(--wide-height);
+      background: url("/gallery/22-img-0239.jpg") center / 100% 100% no-repeat;
+      filter: grayscale(1);
+      -webkit-mask-image: var(--edge-blend);
+      mask-image: var(--edge-blend);
+      pointer-events: none;
+    }
+  }
 }
 .hero::after {
   content: "";
