@@ -30,7 +30,13 @@ export const WHATSAPP_PATH =
   '<path d="M16.2 10.2c-.3-.2-1.5-.7-1.8-.8s-.4-.1-.6.1-.6.8-.8 1-.3.2-.5.1a8 8 0 0 1-2.3-1.4 8.6 8.6 0 0 1-1.5-1.9c-.2-.3 0-.4.1-.6l.4-.5c.2-.2.2-.3.3-.5a.5.5 0 0 0 0-.5c0-.1-.6-1.3-.8-1.8s-.4-.4-.6-.4h-.4c-.2 0-.4 0-.6.3s-.8.8-.8 1.4a3.7 3.7 0 0 0 .7 1.8 8.7 8.7 0 0 0 3.3 2.9 11 11 0 0 0 4.4.9c.6 0 1.1-.1 1.5-.2a4.4 4.4 0 0 0 2.9-2.5c.2-.8.2-1.4.1-1.5Z" fill="var(--social-bg, #fff)" stroke="none"/>';
 
 /** Dependency-free SVG icons, stroke-based to match the reference chrome. */
-const ICONS: Record<IconId, string> = {
+const ICONS = {
+  "arrow-right": '<path d="M3 10h13m-5-5 5 5-5 5"/>',
+  "arrow-left": '<path d="M17 10H4m5-5-5 5 5 5"/>',
+  "chevron-down": '<path d="m5 8 5 5 5-5"/>',
+  close: '<path d="m5 5 10 10m0-10L5 15"/>',
+  zoom: '<circle cx="8.5" cy="8.5" r="5.5"/><path d="m12.5 12.5 4 4M6 8.5h5"/><path d="M8.5 6v5"/>',
+  plus: '<path d="M4 10h12m-6-6v12"/>',
   instagram:
     '<rect x="2.5" y="2.5" width="15" height="15" rx="4.5"/><circle cx="10" cy="10" r="3.2"/><circle cx="14.6" cy="5.4" r="1" fill="currentColor" stroke="none"/>',
   facebook:
@@ -41,20 +47,12 @@ const ICONS: Record<IconId, string> = {
   mail: '<rect x="2.5" y="4.5" width="15" height="11" rx="1.5"/><path d="m3 5.5 7 5 7-5"/>',
   google:
     '<path d="M18.2 10.2c0-.7-.06-1.3-.18-1.9H10.4v3.6h4.4a3.8 3.8 0 0 1-1.65 2.5v2h2.66c1.56-1.44 2.35-3.55 2.35-6.2z" fill="#4285F4" stroke="none"/><path d="M10.4 18.6c2.2 0 4.06-.73 5.41-1.98l-2.66-2.06c-.73.5-1.67.8-2.75.8-2.12 0-3.92-1.43-4.56-3.36H3.08v2.14A8 8 0 0 0 10.4 18.6z" fill="#34A853" stroke="none"/><path d="M5.84 11.99a4.8 4.8 0 0 1 0-3.06V6.79H3.08a8 8 0 0 0 0 7.34l2.76-2.14z" fill="#FBBC05" stroke="none"/><path d="M10.4 5.52c1.2 0 2.28.41 3.13 1.22l2.34-2.34A7.6 7.6 0 0 0 10.4 3.2a8 8 0 0 0-7.32 4.81l2.76 2.06c.64-1.93 2.44-3.36 4.56-3.36z" fill="#EA4335" stroke="none"/>',
-};
+} satisfies Record<IconId, string> & Record<string, string>;
 
-export function icon(id: IconId, size = 22): string {
-  // Stroke scales with the viewBox, so a 20px icon draws a 1.25/20 stroke at
-  // 1.25px — the same optical weight as the old 15px icon only by accident.
-  // Drop to 1.05 so growing the icon makes it look bigger, not bolder. The
-  // brief is a minimal brutalist line, and a thick stroke reads as a blob.
-  //
-  // Alwin, 2026-10-03: "make sure our icons are high quality and clearly
-  // visible." 20px -> 22px, and the default stroke lightened from 1.25 to 1.15
-  // so the growth reads as size rather than as a bolder line.
-  return `<svg class="icon" viewBox="0 0 20 20" width="${size}" height="${size}" fill="none"
-    stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"
-    aria-hidden="true">${ICONS[id]}</svg>`;
+export function icon(id: keyof typeof ICONS, size = 22): string {
+  return `<svg class="icon icon--${id}" viewBox="0 0 20 20" width="${size}" height="${size}" fill="none"
+    stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"
+    aria-hidden="true" focusable="false">${ICONS[id]}</svg>`;
 }
 
 export function escapeHtml(s: string): string {
@@ -111,7 +109,7 @@ export function header(active: string): string {
       <span class="burger__bars" aria-hidden="true"><i></i><i></i><i></i></span>
     </button>
     <nav class="site-nav" id="site-nav" aria-label="Primary">${nav}</nav>
-    <a class="header-book cta cta--btn" href="./contact.html">Book a session <span aria-hidden="true">→</span></a>
+    <a class="header-book cta cta--btn" href="./contact.html">Book a session ${icon("arrow-right", 18)}</a>
     <div class="site-social">${social}</div>
   </header>`;
 }

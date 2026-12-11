@@ -48,7 +48,7 @@ function fileCard(file: string, index: number): string {
   return `<article class="editor-card" draggable="true" data-drag="${group}|${index}" data-drop="${group}|${index}">
     <button type="button" class="editor-card__image" data-change="${index}" aria-label="Replace photo ${index+1}"><img src="${esc(p.url)}" alt="${esc(p.alt || p.filename)}" loading="lazy" /><span>${index+1}</span></button>
     <div class="editor-card__actions">
-      ${group === 'hero' ? '' : `<button type="button" data-move="${index}|-1" aria-label="Move photo ${index+1} earlier" ${index===0?'disabled':''}>←</button><button type="button" data-move="${index}|1" aria-label="Move photo ${index+1} later" ${index===sequence(group).length-1?'disabled':''}>→</button>`}
+      ${group === 'hero' ? '' : `<button type="button" data-move="${index}|-1" aria-label="Move photo ${index+1} earlier" ${index===0?'disabled':''}>${icon("arrow-left", 18)}</button><button type="button" data-move="${index}|1" aria-label="Move photo ${index+1} later" ${index===sequence(group).length-1?'disabled':''}>${icon("arrow-right", 18)}</button>`}
       <button type="button" data-change="${index}">Replace</button>
       ${group==='hero' ? '' : `<button type="button" data-remove="${index}" aria-label="Remove photo ${index+1} from ${label(group)}">Remove</button>`}
     </div>
@@ -65,7 +65,7 @@ function editor(): string {
     <div class="admin-field"><label for="page-group">Edit section</label><select id="page-group">${(['wall','strip','hero'] as Group[]).map(g=>`<option value="${g}" ${group===g?'selected':''}>${label(g)}</option>`).join('')}</select></div></div>
     <div class="editor-grid ${group==='hero'?'editor-grid--hero':''}">${files.map(fileCard).join('')}</div>
     ${!files.length?'<p class="admin-empty">No photos selected. Add a photo from your library.</p>':''}
-    <div class="admin-editor-footer"><span>${files.length} photo${files.length===1?'':'s'}</span><button type="button" data-open-library>Add ${group==='hero'?'or replace a photo':'photos'} +</button></div>`;
+    <div class="admin-editor-footer"><span>${files.length} photo${files.length===1?'':'s'}</span><button type="button" data-open-library>Add ${group==='hero'?'or replace a photo':'photos'} ${icon("plus", 18)}</button></div>`;
 }
 function libraryCards(): string {
   const files = draft.photos.filter(p => (!search || `${p.filename} ${p.alt}`.toLowerCase().includes(search.toLowerCase())) && (filter==='all'||(filter==='available'?p.visible:!p.visible)));
@@ -99,7 +99,7 @@ function paint(): void {
     <main class="admin-main"><div class="admin-intro"><div><p class="admin-eyebrow">Your website</p><h1>Manage photos.</h1><p>Upload to your library. Arrange the pages. Publish when they’re ready.</p></div><span class="admin-count">${draft.photos.length} photos</span></div>
     <div class="admin-publish"><span id="draft-status" role="status">${busy?'Working…':dirty?'Unpublished changes':'All changes published'}</span><div><button type="button" id="admin-discard" ${busy||!dirty?'disabled':''}>Discard draft</button><button type="button" id="admin-preview" ${busy?'disabled':''}>Preview</button><button type="button" class="admin-primary" id="admin-publish" ${busy||!dirty?'disabled':''}>Publish changes</button></div></div>
     <p class="admin-notice ${errorNotice?'admin-notice--error':''}" role="status" aria-live="polite">${esc(notice)}</p>
-    ${tab==='library' ? `<label class="admin-upload ${busy?'is-busy':''}" id="admin-drop" for="admin-files"><span class="admin-upload__icon">+</span><span><strong>Add photos</strong><small>Drop files here or choose from your device. Uploads stay off the pages until you publish.</small></span><input id="admin-files" type="file" accept="image/*" multiple ${busy?'disabled':''} /><span class="admin-progress" id="upload-progress" role="status"></span></label>` : ''}
+    ${tab==='library' ? `<label class="admin-upload ${busy?'is-busy':''}" id="admin-drop" for="admin-files">${icon("plus", 26)}<span><strong>Add photos</strong><small>Drop files here or choose from your device. Uploads stay off the pages until you publish.</small></span><input id="admin-files" type="file" accept="image/*" multiple ${busy?'disabled':''} /><span class="admin-progress" id="upload-progress" role="status"></span></label>` : ''}
     <nav class="admin-tabs" aria-label="Photo manager"><button type="button" data-tab="pages" aria-pressed="${tab==='pages'}">Page editor</button><button type="button" data-tab="library" aria-pressed="${tab==='library'}">Photo library</button></nav>
     <section class="admin-workspace" ${busy?'inert':''}>${tab==='pages'?editor():library()}</section>
     <p class="admin-footnote">${esc(SITE.contact.location)} · Travel included within 25km. <a href="./services.html" target="_blank" rel="noopener">View prices</a></p>

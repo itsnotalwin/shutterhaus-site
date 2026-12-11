@@ -259,3 +259,57 @@ test('phone viewer uses a sharp preview and loads the original for zoom', async 
     await expect(frame).toBeFocused();
   } finally { await context.close(); }
 });
+
+test('the first keyboard activation closes the viewer after a touch swipe', async ({browser, baseURL, browserName}) => {
+  test.skip(browserName !== 'chromium', 'Synthetic touch gestures use Chromium DevTools');
+  const context = await browser.newContext({
+    baseURL,
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+  });
+  try {
+    const page = await context.newPage();
+    await page.goto('/portfolio.html');
+    const frame = page.locator('.pf-cell').first();
+    await frame.tap();
+    const dialog = page.getByRole('dialog', { name: 'Photo viewer' });
+    await expect(dialog.locator('.lb__img')).toBeVisible();
+    const viewport = (await dialog.locator('.lb__viewport').boundingBox())!;
+    const x = viewport.x + viewport.width * .8;
+    const y = viewport.y + viewport.height * .5;
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    for (let step = 1; step <= 8; step++) {
+      await cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: [{ x: x - viewport.width * .6 * step / 8, y }],
+      });
+    }
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(dialog.locator('.lb__cap')).toHaveText('02 / 10');
+    const close = dialog.getByRole('button', { name: 'Close', exact: true });
+    await close.focus();
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(frame).toBeFocused();
+  } finally {
+    await context.close();
+  }
+});
+
+test('the Work wall opens the full photograph without JavaScript', async ({browser, baseURL}) => {
+  const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto('/portfolio.html');
+    const frame = page.locator('.pf-cell').first();
+    const original = (await frame.locator('img').getAttribute('data-full'))!;
+    const photoURL = new URL(original, page.url()).href;
+    await frame.focus();
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(photoURL);
+  } finally {
+    await context.close();
+  }
+});

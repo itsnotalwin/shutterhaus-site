@@ -100,7 +100,7 @@ Instrument Serif is the display face for page titles, package names, prices and 
 
 ## Layout
 
-Home fills the viewport with one portrait, the navigation and the link to Work. The windblown cover uses Alwin’s full 2,065 × 2,400 source photograph. On wide screens it aligns that portrait over the approved plaza composition, with its edges blended into the wider background.
+Home fills the viewport with one portrait, the navigation and the link to Work. Narrow layouts serve the windblown portrait at a size appropriate to the display, including Alwin’s full 2,065 × 2,400 source on high-density screens. On wide screens it aligns that portrait over the approved plaza composition, with its edges blended into the wider background.
 
 Work opens with a seated photograph from the homepage shoot, then five collection covers with titles below the frames and a full-frame gallery. About pairs the biography with Alwin’s beach photograph. On phones, Work places Landscapes and Families side by side at their natural ratios. Sessions puts prices, shoot specifications, photo counts and enquiry links above the package photographs. Its phone picker shows the price and duration of each choice. Contact places email and WhatsApp in the introduction, above the form on phones.
 
@@ -116,6 +116,7 @@ Photographs have square edges. Controls have a 4 px radius. Portrait and session
 
 - **Navigation** places a white wordmark and outlined booking action over Home. Inner pages use charcoal on off-white paper. The compact header opens a keyboard-accessible drawer.
 - **Buttons** use a compact silhouette with sentence-case Montserrat labels and a visible outline on keyboard focus.
+- **Icons** use rounded, single-weight strokes alongside text labels. Button arrows and gallery chevrons respond to interaction, and new photographs settle in briefly inside the viewer. Reduced-motion preferences make these changes immediate.
 - **Fields** have visible labels above the input, a thin grey border and a stronger ink border for invalid values.
 - **Package cards** align their photographs, details and booking links. The featured package uses a pale grey fill and its existing recommendation label.
 

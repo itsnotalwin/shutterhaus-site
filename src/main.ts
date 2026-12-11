@@ -5,9 +5,7 @@ import { updatePageMetadata } from "./seo";
 import { renderShell } from "./layout";
 import { portfolioPage, homePage } from "./pages";
 import { contactPage, servicesPage, aboutPage } from "./pages-more";
-import { publicPhotosOrNull } from "./store";
 import { mergePhotos, fallbackComposition } from "./gallery-model";
-import { readComposition } from "./composition";
 import { setLiveHome } from "./config";
 import { setLiveRows } from "./rows";
 import { mountContactForm } from "./contact-form";
@@ -187,7 +185,7 @@ async function paint(): Promise<void> {
     lastBody = contentKey(body);
     const position = scrollY;
     const focused = document.activeElement;
-    const frame = focused?.matches('[role="button"]')
+    const frame = focused?.matches('.photo-trigger, [role="button"]')
       ? focused.querySelector<HTMLImageElement>('[data-full]')?.dataset.full : undefined;
     const moreFocused = document.activeElement?.matches('.pf-more__toggle');
     // Keep the visitor's package choice and keyboard focus across live photo updates.
@@ -216,7 +214,7 @@ async function paint(): Promise<void> {
     markLoadedImages();
     if (frame) {
       const target = [...main.querySelectorAll<HTMLImageElement>('[data-full]')]
-        .find(el => el.dataset.full === frame)?.closest<HTMLElement>('[role="button"]');
+        .find(el => el.dataset.full === frame)?.closest<HTMLElement>('.photo-trigger, [role="button"]');
       const disclosure = target?.closest<HTMLDetailsElement>('details');
       if (disclosure && !disclosure.open) disclosure.open = true;
       target?.focus({preventScroll:true});
@@ -233,6 +231,12 @@ async function paint(): Promise<void> {
   }
 
   try {
+    // The enquiry route returns above and never loads the gallery client.
+    const [{ publicPhotosOrNull }, { readComposition }] = await Promise.all([
+      import('./store'),
+      import('./composition'),
+    ]);
+    if (myPaint !== paintSeq) return;
     const live = await withinBudget(publicPhotosOrNull());
     if (myPaint !== paintSeq) return;
     photos = mergePhotos(live);

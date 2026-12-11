@@ -158,6 +158,34 @@ jobs:
         env:
           LIVE_URL: https://shutterhausvisuals.co.za/
           EXPECTED_SHA: ${{ github.sha }}
+      - name: Check public gallery reads
+        env:
+          PHOTO_URL: ${{ vars.VITE_SUPABASE_URL }}
+          PHOTO_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          node --input-type=module <<'JS'
+          const checks = {
+            photos: 'select=filename&visible=eq.true&limit=1',
+            composition: 'select=filename&limit=1',
+          };
+          await Promise.all(Object.entries(checks).map(async ([table, query]) => {
+            try {
+              const url = new URL(`/rest/v1/${table}?${query}`, process.env.PHOTO_URL);
+              const response = await fetch(url, {
+                headers: { apikey: process.env.PHOTO_KEY },
+                signal: AbortSignal.timeout(10000),
+                redirect: 'error',
+              });
+              if (!response.ok) throw new Error(`HTTP ${response.status}`);
+              const rows = await response.json();
+              if (!Array.isArray(rows)) throw new Error('unexpected response');
+              console.log(`PASS public gallery ${table} read`);
+            } catch (error) {
+              const reason = error.cause?.code ?? error.message;
+              console.log(`::warning::Public gallery ${table} read failed (${reason}). The site can serve its bundled gallery.`);
+            }
+          }));
+          JS
 
   live-webkit:
     name: Live Safari scrolling check

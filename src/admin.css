@@ -29,7 +29,6 @@
 .admin-upload { display:flex; align-items:center; gap:18px; border:1px dashed #aaa; padding:25px; background:var(--paper); cursor:pointer; position:relative; }
 .admin-upload.is-over { outline:2px solid var(--ink); background:var(--wash); }
 .admin-upload.is-busy { opacity:.6; }
-.admin-upload__icon { font-size:32px; font-weight:400; }
 .admin-upload strong { display:block; font-size:16px; font-weight:500; margin-bottom:5px; }
 .admin-upload small { display:block; font-size:13px; line-height:1.5; color:var(--admin-muted); }
 .admin-upload input { position:absolute; width:1px; height:1px; opacity:0; }
@@ -54,7 +53,10 @@
 .editor-card__image span { position:absolute; top:9px; left:9px; background:var(--paper); padding:5px 8px; font-size:11px; }
 .editor-card__actions { display:flex; flex-wrap:wrap; gap:0; border-top:1px solid var(--admin-line); }
 .editor-card__actions button { flex:1; font-size:12px; padding:8px; border:0; border-radius:0; }
+.editor-card__actions button .icon { margin-inline:auto; }
 .admin-editor-footer { display:flex; align-items:center; justify-content:space-between; padding-top:22px; font-size:13px; color:var(--admin-muted); }
+.admin-editor-footer button { display:inline-flex; align-items:center; gap:8px; }
+.admin-app .icon { flex:none; }
 .admin-empty { padding:32px 0; font-size:14px; color:var(--admin-muted); }
 .admin-library-tools { display:grid; grid-template-columns:minmax(0,1fr) 180px; gap:18px; margin-bottom:26px; }
 .library-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; }

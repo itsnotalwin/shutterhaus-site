@@ -1,5 +1,5 @@
 import { formatPrice } from "./pricing";
-import { escapeHtml } from "./layout";
+import { escapeHtml, icon } from "./layout";
 import { SITE } from "./config";
 import { WORK_EDITS, belongsToEdit, collectionLink, editCover, type WorkEdit } from "./work-collections";
 import type { Photo } from "./types";
@@ -297,7 +297,7 @@ export function bestDerivative(
   return url;
 }
 
-export function pictureFor(url: string, sizes: string, sourceWidth?: number | null): string {
+export function pictureFor(url: string, sizes: string, sourceWidth?: number | null, media?: string): string {
   // Build width+url pairs BEFORE filtering, so the `w` descriptor can never
   // drift out of step with the file it describes.
   //
@@ -317,8 +317,9 @@ export function pictureFor(url: string, sizes: string, sourceWidth?: number | nu
   const webp = set("webp");
   const jpg = set("jpg");
   if (!webp || !jpg) return "";
-  return `<source type="image/webp" srcset="${escapeHtml(webp)}" sizes="${sizes}" />
-        <source type="image/jpeg" srcset="${escapeHtml(jpg)}" sizes="${sizes}" />`;
+  const mediaAttribute = media ? ` media="${escapeHtml(media)}"` : "";
+  return `<source${mediaAttribute} type="image/webp" srcset="${escapeHtml(webp)}" sizes="${sizes}" />
+        <source${mediaAttribute} type="image/jpeg" srcset="${escapeHtml(jpg)}" sizes="${sizes}" />`;
 }
 
 /**
@@ -405,12 +406,11 @@ function figure(p: Photo, index: number, sizes?: string): string {
    // browser picks what to fetch when it scrolls. Passing 0 for all of them is
    // what previously marked one arbitrary frame as the page's LCP element.
    // data-n is the frame's permanent number; the lightbox reads it for its
-   // counter and for stepping order. The visible label is decoration only
-   // (aria-hidden): the accessible name is already the alt text.
-   return `<button class="photo-trigger pf-cell" type="button" role="button" data-photo-id="${escapeHtml(p.id)}"
+   // counter and for stepping order. The link also works without the viewer.
+   return `<a class="photo-trigger pf-cell" href="${escapeHtml(p.url)}" data-photo-id="${escapeHtml(p.id)}"
                 data-n="${n}" aria-label="Enlarge ${escapeHtml(p.alt || p.filename || "photo")}">
          ${figure(p, -1, sizes)}
-       </button>`;
+       </a>`;
  }
 
 /**
@@ -563,7 +563,7 @@ export function portfolioPage(photos: Photo[], expanded = false, collection: str
     const gallery = hasMore
       ? `${wall(displayed.slice(0, 10))}
         <details class="pf-more"${expanded ? ' open' : ''}>
-          <summary class="pf-more__toggle"><span class="pf-more__closed">Show ${remaining} more ${remaining === 1 ? "photograph" : "photographs"}</span><span class="pf-more__open">Show fewer photographs</span><svg viewBox="0 0 32 32" width="20" height="20" aria-hidden="true" focusable="false"><path d="m6 12 10 8 10-8" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" /></svg></summary>
+          <summary class="pf-more__toggle"><span class="pf-more__closed">Show ${remaining} more ${remaining === 1 ? "photograph" : "photographs"}</span><span class="pf-more__open">Show fewer photographs</span>${icon("chevron-down", 18)}</summary>
           ${wall(displayed.slice(10))}
         </details>`
       : wall(displayed);
@@ -581,7 +581,7 @@ export function portfolioPage(photos: Photo[], expanded = false, collection: str
     if (!p) return "";
     return `<a class="work-tile" data-collection="${edit.key}" aria-label="${escapeHtml(edit.label)}" href="${collectionLink(edit)}" ${selectedCoverAttributes(p, edit)}>
       ${editorialFigure(p, "work-tile__photo", i === 0, (edit.key === "families" || edit.key === "landscapes") ? "(max-width: 759px) 46vw, 30vw" : selectedCoverSizes(WORK_EDITS.length))}
-      <span class="image-label">${edit.label}<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg></span></a>`;
+      <span class="image-label">${edit.label}${icon("arrow-right", 16)}</span></a>`;
   }).join("");
   // Static hosting cannot filter a query on the server. Fragment targets expose
   // the same curated edit and links to its originals when scripting is off.
@@ -666,7 +666,7 @@ export function homeBand(options?: {heading?: string; cta?: string; href?: strin
               : ""
           }
           <p class="hcta__note">${escapeHtml(names)}<br>${escapeHtml(SITE.pricing.depositNote)}</p>
-          <a class="hcta__btn" href="${escapeHtml(options?.href ?? "./services.html")}">${escapeHtml(options?.cta ?? SITE.services.cta)} →</a>
+          <a class="hcta__btn" href="${escapeHtml(options?.href ?? "./services.html")}">${escapeHtml(options?.cta ?? SITE.services.cta)} ${icon("arrow-right", 18)}</a>
         </div>
       </div>
       <div class="hcta__foot">
@@ -702,7 +702,12 @@ export function homePage(photos: Photo[]): string {
   const wideCover = windblown
     ? `<source media="(min-width: 760px) and (min-aspect-ratio: 6/5)" type="image/webp" srcset="./gallery/22-img-0239-home-landscape.webp" />`
     : "";
-  const image = hero ? `<figure class="hero__fig${windblown ? " hero__fig--windblown" : ""}"><picture>${windblown ? wideCover : pictureFor(hero.url, "100vw", hero.width)}
+  // A tall cover scales from the photograph's height. The 2065:2400 portrait
+  // needs about 86% of the viewport height in pixels across, even on a narrow phone.
+  const sources = hero && (windblown
+    ? wideCover + pictureFor(hero.url, "max(100vw, 86.05svh)", hero.width, "(max-resolution: 1.99dppx)")
+    : pictureFor(hero.url, "100vw", hero.width));
+  const image = hero ? `<figure class="hero__fig${windblown ? " hero__fig--windblown" : ""}"><picture>${sources}
     <img src="${escapeHtml(windblown ? hero.url : bestDerivative(hero.url, "jpg", hero.width))}" alt="${escapeHtml(hero.alt || "Featured Shutterhaus photograph")}"
       width="${hero.width || 1200}" height="${hero.height || 1600}" decoding="async" loading="eager" fetchpriority="high" />
   </picture></figure>` : "";
@@ -713,7 +718,7 @@ export function homePage(photos: Photo[]): string {
       <div class="hero__title">
         <h1 class="hero__h">Portraits worth<br /> keeping.</h1>
         <a class="hero__explore" href="./portfolio.html">Explore the series
-          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true" focusable="false"><path d="M3 10h13m-5-5 5 5-5 5"/></svg>
+          ${icon("arrow-right", 18)}
         </a>
       </div>
     </div>

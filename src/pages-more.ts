@@ -37,7 +37,7 @@ export function aboutPage(photos: Photo[]): string {
       <div class="about-portrait">${fig}</div>
       <div class="about-story__copy">
         <div class="prose about__prose">${a.body.map(para => `<p>${escapeHtml(para)}</p>`).join("")}</div>
-        <a class="cta" href="./contact.html">${escapeHtml(a.cta)} <span aria-hidden="true">→</span></a>
+        <a class="cta" href="./contact.html">${escapeHtml(a.cta)} ${icon("arrow-right", 18)}</a>
       </div>
     </div>
   </section>`;
@@ -68,7 +68,7 @@ export function servicesPage(photos: Photo[] = []): string {
     <div class="pkg__summary"><p class="pkg__spec">${escapeHtml(t.spec)}</p>
       <span class="pkg__quantity">${t.editedPhotos} edited photos</span>
       ${t.popular ? '<span class="pkg__flag">Most popular</span>' : ""}</div>
-    <a class="cta cta--line" href="./contact.html?package=${encodeURIComponent(t.name)}">Enquire about ${escapeHtml(t.name)}</a>
+    <a class="cta cta--line" href="./contact.html?package=${encodeURIComponent(t.name)}">Enquire about ${escapeHtml(t.name)} ${icon("arrow-right", 18)}</a>
     ${ph ? `<figure class="pkg__fig" style="--focal:${escapeHtml(t.focal ?? "50% 28%")}"><picture>${pictureFor(ph.url, sizes, ph.width)}
         <img src="${escapeHtml(bestDerivative(ph.url, "jpg", ph.width))}" alt="${escapeHtml(ph.alt || ph.filename || "")}"
              loading="lazy" decoding="async" /></picture></figure>` : ""}
@@ -90,7 +90,7 @@ export function servicesPage(photos: Photo[] = []): string {
 
     <section class="invest">
       <h2 class="invest__h">Booking deposit</h2>
-      <div><p class="invest__p">${escapeHtml(p.depositNote)}</p><a class="cta cta--line" href="./contact.html">Ask about a session</a></div>
+      <div><p class="invest__p">${escapeHtml(p.depositNote)}</p><a class="cta cta--line" href="./contact.html">Ask about a session ${icon("arrow-right", 18)}</a></div>
     </section>
 
     <div class="sterms">
@@ -154,7 +154,7 @@ export function contactPage(_photos: Photo[] = []): string {
         <h1 class="contact__h">Let’s work<br> together.</h1>
         <p class="contact__p">Tell me what you have in mind and which dates suit you. I’ll check availability with you. Your booking deposit secures the date.</p>
         <div class="contact__channels">
-          <a href="mailto:${escapeHtml(c.email)}">${icon("mail",18)}<span>${escapeHtml(c.email)}</span></a>
+          <a href="mailto:${escapeHtml(c.email)}">${icon("mail",18)}<span>${escapeHtml(c.email).replace("@", "@<wbr>")}</span></a>
           ${wa ? `<a href="${escapeHtml(wa)}" target="_blank" rel="noopener">${icon("whatsapp",18)}WhatsApp</a>` : ""}
         </div>
       </div>
@@ -172,7 +172,7 @@ export function contactPage(_photos: Photo[] = []): string {
               <label class="field"><span>Message</span><textarea name="message" rows="4" required></textarea></label>
               ${HONEYPOT_FIELD}
             </fieldset>
-            <button type="submit">Send message</button>
+            <button type="submit"><span class="cform__submit-label">Send message</span>${icon("arrow-right", 18)}</button>
           </form>
           <p class="cform__note" id="cform-note" tabindex="-1" role="status" aria-atomic="true"></p>
         </div>

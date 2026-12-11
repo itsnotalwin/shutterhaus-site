@@ -1,4 +1,5 @@
 /** Read-only evidence from the deployed site. Never submits a form or authenticates. */
+import assert from 'node:assert/strict';
 import { chromium, webkit, request } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -13,7 +14,7 @@ const proxy = process.env.AUDIT_PROXY ? { server: process.env.AUDIT_PROXY } : un
 const viewports = widths.map(width => ({ width, height: Number(process.env.AUDIT_HEIGHT) || (width <= 768 ? 844 : 1000), label: String(width) }));
 if (process.env.AUDIT_LANDSCAPE !== '0') viewports.push({ width: 844, height: 390, label: '844-landscape' });
 mkdirSync(output, { recursive: true });
-const report = { generatedAt: new Date().toISOString(), origin, engine, readOnly: true, navOnly, release: null, pages: [], interactions: [], accessFailures: [] };
+const report = { generatedAt: new Date().toISOString(), origin, engine, readOnly: true, navOnly, release: null, pages: [], interactions: [], accessFailures: [], galleryReadFailures: [] };
 const save = () => writeFileSync(`${output}/measurements.json`, JSON.stringify(report, null, 2));
 const browser = engine === 'webkit'
   ? await webkit.launch({ proxy })
@@ -112,6 +113,12 @@ async function checkInteraction(label, operation) {
   save();
 }
 
+function recordGalleryReadFailure(page, viewport, url, details) {
+  const endpoint = new URL(url);
+  if (!['/rest/v1/photos', '/rest/v1/composition'].includes(endpoint.pathname)) return;
+  report.galleryReadFailures.push({ page: page.url(), viewport, endpoint: endpoint.origin + endpoint.pathname, ...details });
+}
+
 try {
   const api = await request.newContext({ proxy });
   const response = await api.get(`${origin}/release.json?audit=${Date.now()}`, { timeout: 30000 });
@@ -124,8 +131,22 @@ try {
     let exceptions = [], failedRequests = [], resourceErrors = [], warnings = [];
     page.on('pageerror', error => exceptions.push(error.message));
     page.on('console', message => { if (['error', 'warning'].includes(message.type())) warnings.push({ type: message.type(), text: message.text().slice(0, 1000) }); });
-    page.on('requestfailed', request => failedRequests.push({ url: request.url(), failure: request.failure()?.errorText }));
-    page.on('response', response => { if (response.status() >= 400) resourceErrors.push({ url: response.url(), status: response.status() }); });
+    page.on('requestfailed', request => {
+      const failure = request.failure()?.errorText;
+      const url = request.url();
+      failedRequests.push({ url, failure });
+      // A navigation or context teardown can cancel an in-flight request.
+      if (!/^(net::ERR_ABORTED|Load request cancelled)$/i.test(failure || '')) {
+        recordGalleryReadFailure(page, viewport.label, url, { failure });
+      }
+    });
+    page.on('response', response => {
+      const status = response.status();
+      if (status < 400) return;
+      const url = response.url();
+      resourceErrors.push({ url, status });
+      recordGalleryReadFailure(page, viewport.label, url, { status });
+    });
     for (const route of navOnly ? [] : routes) {
       exceptions = []; failedRequests = []; resourceErrors = []; warnings = [];
       try {
@@ -185,17 +206,24 @@ try {
             const opener = page.locator('.pf-cell').first();
             await opener.scrollIntoViewIfNeeded(); await opener.focus(); await page.keyboard.press('Enter');
             const dialog = page.locator('.lb'); await dialog.waitFor({ state: 'visible' });
-            await dialog.locator('img').evaluate(image => image.decode());
-            const initialSrc = await dialog.locator('img').getAttribute('src');
-            const opensWithCloseFocused = await page.locator('.lb__x').evaluate(element => element === document.activeElement);
+            const photograph = dialog.locator('.lb__img');
+            await photograph.evaluate(image => image.decode());
+            const initialSrc = await photograph.getAttribute('src');
+            const opensWithCloseFocused = await dialog.locator('.lb__x').evaluate(element => element === document.activeElement);
             await capture(page, `lightbox-${viewport.label}`);
-            await page.keyboard.press('ArrowRight'); await dialog.locator('img').evaluate(image => image.decode());
-            const steps = initialSrc !== await dialog.locator('img').getAttribute('src');
-            await page.locator('.lb__stage').focus(); await page.keyboard.press('Tab');
-            const trapsFocus = await page.locator('.lb__x').evaluate(element => element === document.activeElement);
+            await page.keyboard.press('ArrowRight'); await photograph.evaluate(image => image.decode());
+            const steps = initialSrc !== await photograph.getAttribute('src');
+            const controls = dialog.locator('button:visible:enabled:not([tabindex^="-"])');
+            await controls.last().focus(); await page.keyboard.press('Tab');
+            const wrapsForward = await controls.first().evaluate(element => element === document.activeElement);
+            await controls.first().focus(); await page.keyboard.press('Shift+Tab');
+            const wrapsBackward = await controls.last().evaluate(element => element === document.activeElement);
             await page.keyboard.press('Escape');
             const restoresFocus = await opener.evaluate(element => element === document.activeElement);
-            return { opensWithCloseFocused, steps, trapsFocus, closes: !await dialog.isVisible(), restoresFocus, screenshot: `lightbox-${viewport.label}.jpg` };
+            const closes = !await dialog.isVisible();
+            assert.ok(opensWithCloseFocused && steps && wrapsForward && wrapsBackward && closes && restoresFocus,
+              `Viewer keyboard check failed: ${JSON.stringify({ opensWithCloseFocused, steps, wrapsForward, wrapsBackward, closes, restoresFocus })}`);
+            return { opensWithCloseFocused, steps, trapsFocus: wrapsForward && wrapsBackward, closes, restoresFocus, screenshot: `lightbox-${viewport.label}.jpg` };
           });
         }
       } catch (error) {
@@ -235,19 +263,32 @@ try {
         await page.locator('.site-nav a[href="./services.html"]').click();
         await page.waitForURL('**/services.html'); await settle(page);
         const servicesReached = await page.locator('.services').isVisible();
-        if (await page.locator('[name="package-view"]').count()) await page.locator('[name="package-view"][value="Social"]').check();
-        await page.locator('.pkg[data-package="Social"] a').click();
+        const socialChoice = page.locator('[name="package-view"][value="Social"]');
+        if (await socialChoice.isVisible()) await socialChoice.check();
+        await page.locator('.pkg[data-package="Social"] a.cta').click();
         await page.waitForURL('**/contact.html?package=Social'); await settle(page);
-        return { menu, servicesReached, socialBookingReached: await page.locator('#cform-kind').inputValue() === 'Social', selectedPackage: await page.locator('#cform-kind').inputValue(), socialContactURL: page.url(), formNotSubmitted: true };
+        const selectedPackage = await page.locator('#cform-kind').inputValue();
+        assert.ok(servicesReached, 'Sessions must be visible after choosing it in the menu');
+        assert.equal(selectedPackage, 'Social', 'Contact must preselect the Social session');
+        return { menu, servicesReached, socialBookingReached: true, selectedPackage, socialContactURL: page.url(), formNotSubmitted: true };
       });
     }
     await context.close();
   }
 } finally {
   report.completedAt = new Date().toISOString();
-  report.summary = { pages: report.pages.length, horizontalOverflows: report.pages.filter(page => page.horizontalOverflow).length, brokenImages: report.pages.reduce((count, page) => count + page.brokenImages.length, 0), exceptions: report.pages.reduce((count, page) => count + page.exceptions.length, 0), headingClips: report.pages.reduce((count, page) => count + page.headings.filter(heading => heading.clippedBy.length || heading.horizontallyOutsideViewport).length, 0), interactionErrors: report.interactions.filter(result => result.error).length, accessFailures: report.accessFailures.length };
+  report.summary = {
+    pages: report.pages.length,
+    horizontalOverflows: report.pages.filter(page => page.horizontalOverflow).length,
+    brokenImages: report.pages.reduce((count, page) => count + page.brokenImages.length, 0),
+    exceptions: report.pages.reduce((count, page) => count + page.exceptions.length, 0),
+    headingClips: report.pages.reduce((count, page) => count + page.headings.filter(heading => heading.clippedBy.length || heading.horizontallyOutsideViewport).length, 0),
+    interactionErrors: report.interactions.filter(result => result.error).length,
+    accessFailures: report.accessFailures.length,
+    galleryReadFailures: report.galleryReadFailures.length,
+  };
   save(); await browser.close(); console.log(JSON.stringify(report.summary));
 }
 // A completed capture is not a passing audit when measured defects remain.
-if (['horizontalOverflows', 'brokenImages', 'exceptions', 'headingClips', 'interactionErrors', 'accessFailures']
+if (['horizontalOverflows', 'brokenImages', 'exceptions', 'headingClips', 'interactionErrors', 'accessFailures', 'galleryReadFailures']
   .some(key => report.summary[key] > 0)) process.exitCode = 1;

@@ -158,9 +158,9 @@ test("native Work photo controls open the modal, trap focus, and restore focus",
     const w = dom.window;
     w.document.getElementById("app").innerHTML = w.PublicPages.portfolioPage(w.PublicPages.DEMO_PHOTOS);
     w.PublicPages.initLightbox();
-    const frame = w.document.querySelector('.pf-cell[role="button"]');
+    const frame = w.document.querySelector('.pf-cell[href]');
     frame.focus();
-    assert.equal(frame.getAttribute("role"), "button");
+    assert.equal(frame.getAttribute("href"), frame.querySelector('img').dataset.full);
     frame.click();
     const box = w.document.querySelector(".lb");
     assert.equal(box.hidden, false);
@@ -221,6 +221,7 @@ test("an identical late gallery response preserves an open menu and scroll",asyn
     const w=dom.window;const main=w.document.querySelector('.main');
     w.scrollY=550;w.document.querySelector('.burger').click();
     const focus=w.document.activeElement;
+    await tick();
     w.__resolveGallery(w.PublicPages.DEMO_PHOTOS);await tick();
     assert.equal(w.document.querySelector('.main'),main);
     assert.equal(w.scrollY,550);
@@ -235,6 +236,7 @@ test("a late package photograph update preserves the selected package and keyboa
     const w=dom.window;
     const radio=w.document.querySelector('#package-signature');
     radio.click();radio.focus();w.scrollY=500;
+    await tick();
     w.__resolveGallery(w.PublicPages.DEMO_PHOTOS.map(photo=>({...photo,alt:photo.alt+' updated'})));
     await tick();
     assert.equal(w.document.querySelector('[name="package-view"]:checked').value,'Signature');
@@ -250,6 +252,7 @@ test("UUID gallery rows and an uploaded wall photo render without replacing the 
     const upload={id:'00000000-0000-4000-8000-000000000099',filename:'new-upload.jpg',url:'https://example.supabase.co/storage/v1/object/public/photos/new-upload.jpg',visible:true,album:'photo',width:1200,height:1800,sort_order:100,alt:'A new portrait'};
     const live=w.PublicPages.DEMO_PHOTOS.map((p,i)=>({...p,id:`00000000-0000-4000-8000-${String(i).padStart(12,'0')}`}));
     const menu=w.document.querySelector('.site-header');w.scrollY=450;
+    await tick();
     w.__resolveGallery([...live,upload]);await tick();
     assert.ok(w.__knownFiles.includes('new-upload.jpg'));
     const fallback=w.__fallback;
@@ -266,7 +269,9 @@ test("UUID gallery rows and an uploaded wall photo render without replacing the 
 test("a stale composition response cannot overwrite a newer enquiry route",async()=>{
   const dom=fixture('https://shutterhausvisuals.co.za/');
   try {
-    const w=dom.window;w.__resolveGallery(null);await tick();
+    const w=dom.window;
+    await tick();
+    w.__resolveGallery(null);await tick();
     const resolve=w.__resolveComposition;const fallback=w.__fallback;
     w.location.hash='/contact';await tick();await tick();fill(w);
     const form=w.document.querySelector('form');
@@ -307,6 +312,7 @@ test('mobile Portfolio shows ten photos, keeps an open disclosure through update
     const summary = w.document.querySelector('summary');
     summary.focus();
     w.scrollY = 350;
+    await tick();
     w.__resolveGallery(w.PublicPages.DEMO_PHOTOS.map(p => ({...p, alt: p.alt + ' updated'})));
     await tick();
     w.document.querySelector('.pf-more').open = true;
@@ -337,7 +343,7 @@ test('mobile photo viewer counts only disclosed photos and reveals the return fr
   const dom = fixture('https://shutterhausvisuals.co.za/portfolio.html', true, 390);
   try {
     const w = dom.window;
-    const clickFrame = frame => frame.querySelector('img').dispatchEvent(new w.MouseEvent('click', {bubbles:true}));
+    const clickFrame = frame => frame.querySelector('img').dispatchEvent(new w.MouseEvent('click', {bubbles:true, cancelable:true}));
     const close = () => w.document.dispatchEvent(new w.KeyboardEvent('keydown', {key:'Escape',bubbles:true}));
     clickFrame(w.document.querySelector('.pf-cell'));
     assert.equal(w.document.querySelector('.lb__cap').textContent, '01 / 10');
@@ -384,6 +390,7 @@ test('pre-rendered Home retains Work link focus through resizing and published c
 
     let finishDecode;
     w.HTMLImageElement.prototype.decode = () => new Promise(resolve => { finishDecode = resolve; });
+    await tick();
     w.__resolveGallery(null);
     await tick();
     const {strip, rows} = w.__fallback;

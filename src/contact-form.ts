@@ -4,8 +4,9 @@ export function mountContactForm(): () => void {
   const form = document.getElementById("cform") as HTMLFormElement | null;
   const note = document.getElementById("cform-note");
   const submit = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
+  const submitLabel = submit?.querySelector(".cform__submit-label") ?? submit;
   const fields = form?.querySelector<HTMLFieldSetElement>(".cform__fields");
-  if (!form || !note || !submit || !fields) return () => {};
+  if (!form || !note || !submit || !submitLabel || !fields) return () => {};
   form.noValidate = true;
   const lifecycle = new AbortController();
   let sending = false;
@@ -122,7 +123,7 @@ export function mountContactForm(): () => void {
       form.setAttribute("aria-busy", "true");
       fields.disabled = true;
       submit.disabled = true;
-      submit.textContent = "Sending…";
+      submitLabel.textContent = "Sending…";
       note.textContent = "Sending your message…";
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 15000);
@@ -150,7 +151,7 @@ export function mountContactForm(): () => void {
         form.removeAttribute("aria-busy");
         fields.disabled = false;
         submit.disabled = false;
-        submit.textContent = "Send message";
+        submitLabel.textContent = "Send message";
         if (!lifecycle.signal.aborted && document.activeElement === document.body) note.focus();
       }
     }

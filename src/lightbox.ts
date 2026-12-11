@@ -1,3 +1,5 @@
+import { icon } from "./layout";
+
 export function markLoadedImages(): void {
   for (const im of document.querySelectorAll<HTMLImageElement>(".cell img")) {
     if (im.classList.contains("is-loaded")) continue;
@@ -68,8 +70,8 @@ export function initLightbox(): () => void {
   // The hidden dialog has no image request until show() assigns a real frame.
   box.innerHTML = `<div class="lb__bar">
                      <p class="lb__cap" aria-live="polite"></p>
-                     <button class="lb__zoom" type="button" aria-pressed="false" hidden>Zoom in</button>
-                     <button class="lb__x" type="button">Close</button>
+                     <button class="lb__zoom" type="button" aria-pressed="false" hidden>${icon("zoom", 16)}<span class="lb__zoom-label">Zoom in</span></button>
+                     <button class="lb__x" type="button">Close${icon("close", 16)}</button>
                    </div>
                    <div class="lb__viewport">
                      <div class="lb__stage" hidden><img class="lb__img" alt="" draggable="false" /></div>
@@ -79,15 +81,16 @@ export function initLightbox(): () => void {
                      </div>
                    </div>
                    <div class="lb__steps">
-                     <button class="lb__nav lb__nav--p" type="button">Previous</button>
+                     <button class="lb__nav lb__nav--p" type="button">${icon("arrow-left", 16)}Previous</button>
                      <div class="lb__strip" role="group" aria-label="Nearby photographs" hidden></div>
-                     <button class="lb__nav lb__nav--n" type="button">Next</button>
+                     <button class="lb__nav lb__nav--n" type="button">Next${icon("arrow-right", 16)}</button>
                    </div>`;
   document.body.appendChild(box);
 
   let img = box.querySelector<HTMLImageElement>(".lb__img")!;
   const stage = box.querySelector<HTMLElement>(".lb__stage")!;
   const zoomButton = box.querySelector<HTMLButtonElement>(".lb__zoom")!;
+  const zoomLabel = zoomButton.querySelector<HTMLElement>(".lb__zoom-label")!;
   const status = box.querySelector<HTMLElement>(".lb__status")!;
   const retry = box.querySelector<HTMLButtonElement>(".lb__retry")!;
   const closeButton = box.querySelector<HTMLButtonElement>(".lb__x")!;
@@ -179,7 +182,7 @@ export function initLightbox(): () => void {
 
   function open(target: HTMLImageElement): void {
     if (box.hidden) {
-      returnFocus = target.closest<HTMLElement>('[role="button"]')
+      returnFocus = target.closest<HTMLElement>('.photo-trigger, [role="button"]')
         ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
       returnFrameUrl = target.dataset.full ?? null;
       backgroundWasInert = background?.inert ?? false;
@@ -228,7 +231,7 @@ export function initLightbox(): () => void {
   const applyZoom = () => {
     panX = panY = 0;
     img.style.transform = "";
-    zoomButton.textContent = zoomed ? "Zoom out" : "Zoom in";
+    zoomLabel.textContent = zoomed ? "Zoom out" : "Zoom in";
     zoomButton.setAttribute("aria-pressed", String(zoomed));
     stage.classList.toggle("is-zoomed", zoomed);
     if (!stage.hidden) status.textContent = "";
@@ -244,7 +247,7 @@ export function initLightbox(): () => void {
     if (background) background.inert = backgroundWasInert;
     const replacement = returnFrameUrl
       ? [...document.querySelectorAll<HTMLImageElement>('.cell img[data-full]')]
-          .find(frame => frame.dataset.full === returnFrameUrl)?.closest<HTMLElement>('[role="button"]')
+          .find(frame => frame.dataset.full === returnFrameUrl)?.closest<HTMLElement>('.photo-trigger, [role="button"]')
       : null;
     const focusTarget = returnFocus?.isConnected ? returnFocus : replacement;
     const more = focusTarget?.closest<HTMLDetailsElement>('details');
@@ -261,11 +264,11 @@ export function initLightbox(): () => void {
   const DISMISS = 90;
 
   let drag: { id: number; x0: number; y0: number; panX: number; panY: number; axis: "" | "x" | "y" } | null = null;
-  let swallowClick = false;
-  document.addEventListener("pointerdown", () => { swallowClick = false; }, true);
+  let dragClickPointer: number | null = null;
+  document.addEventListener("pointerdown", () => { dragClickPointer = null; }, true);
 
   box.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0 || (e.pointerType !== "touch" && !zoomed)) return;
+    if (drag || e.button !== 0 || (e.pointerType !== "touch" && !zoomed)) return;
     if (!(e.target as Element).closest(".lb__viewport")) return;
     drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, panX, panY, axis: "" };
   });
@@ -292,7 +295,7 @@ export function initLightbox(): () => void {
     const dy = e.clientY - y0;
     drag = null;
     if (!axis) return;
-    swallowClick = true;
+    dragClickPointer = e.pointerId;
     if (zoomed) return;
     img.style.transform = "";
     if (axis === "y") {
@@ -307,14 +310,21 @@ export function initLightbox(): () => void {
     drag = null;
     if (!zoomed) img.style.transform = "";
   });
+  window.addEventListener("blur", () => {
+    drag = null;
+    dragClickPointer = null;
+    if (!zoomed) img.style.transform = "";
+  });
   const noSave = (e: Event) => e.preventDefault();
   box.addEventListener("contextmenu", noSave);
   box.addEventListener("dragstart", noSave);
   box.style.userSelect = "none";
   box.style.webkitUserSelect = "none";
   document.addEventListener("click", (e) => {
-    if (swallowClick) {
-      swallowClick = false;
+    // A swipe may have no follow-up click. Only discard one from that pointer.
+    if (e.detail > 0 && dragClickPointer !== null
+        && (!("pointerId" in e) || e.pointerId === dragClickPointer)) {
+      dragClickPointer = null;
       return;
     }
     const t = e.target as HTMLElement;
@@ -323,8 +333,12 @@ export function initLightbox(): () => void {
       const index = Number(thumb.dataset.index);
       if (index !== at || stage.hidden) show(index);
     } else if (t.closest(".photo-trigger")) {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const frame = t.closest(".photo-trigger")?.querySelector<HTMLImageElement>("img[data-full]");
-      if (frame) open(frame);
+      if (frame) {
+        e.preventDefault();
+        open(frame);
+      }
     } else if (t.closest(".lb__x") || t === box) {
       close();
     } else if (t.closest(".lb__nav--n")) {
@@ -338,9 +352,15 @@ export function initLightbox(): () => void {
     }
   });
   document.addEventListener("keydown", (e) => {
+    const wallLink = (e.target as HTMLElement | null)?.closest?.<HTMLAnchorElement>('a.photo-trigger');
+    if (e.key === " " && wallLink && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+      e.preventDefault();
+      if (!e.repeat) wallLink.click();
+      return;
+    }
     if (e.key !== "Enter" && e.key !== " ") return;
-    const cell = (e.target as HTMLElement | null)?.closest?.('.pf-cell, .hstrip__item[role="button"]');
-    if (!cell || cell instanceof HTMLButtonElement) return;
+    const cell = (e.target as HTMLElement | null)?.closest?.('.hstrip__item[role="button"]');
+    if (!cell) return;
     e.preventDefault();
     const target = cell.querySelector<HTMLImageElement>(".cell img[data-full]");
     if (!target) return;

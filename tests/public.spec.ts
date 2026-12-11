@@ -18,10 +18,10 @@ for(const width of [320,390,430,768,1024,1440,1920]) {
    if (route === 'home') {
     const portrait = page.locator('.hero__fig img');
     const wide = await page.evaluate(() => matchMedia('(min-width: 760px) and (min-aspect-ratio: 6/5)').matches);
-    const file = wide ? '22-img-0239-home-landscape.webp' : '22-img-0239.jpg';
+    const file = wide ? '22-img-0239-home-landscape.webp' : `22-img-0239-${width<760?800:1200}w.webp`;
     await expect(portrait).toHaveJSProperty('currentSrc', new URL('gallery/' + file, page.url()).href);
-    await expect(portrait).toHaveJSProperty('naturalWidth', wide ? 1536 : 2065);
-    await expect(portrait).toHaveJSProperty('naturalHeight', wide ? 1024 : 2400);
+    const ratio = await portrait.evaluate((img: HTMLImageElement) => img.naturalWidth/img.naturalHeight);
+    expect(ratio).toBeCloseTo(wide ? 1536/1024 : 2065/2400, 2);
     const detail = await page.locator('.hero__fig').evaluate(el => getComputedStyle(el, '::after').backgroundImage);
     if (wide) expect(detail).toContain('22-img-0239.jpg');
    }
@@ -45,6 +45,17 @@ for(const width of [320,390,430,768,1024,1440,1920]) {
   expect(errors).toEqual([]);
  });
 }
+
+test.describe('high-density portrait cover', () => {
+ test.use({viewport:{width:390,height:844},deviceScaleFactor:3});
+ test('uses the original when the display can show its detail', async ({page}) => {
+  await page.goto('/');
+  const portrait = page.locator('.hero__fig img');
+  await expect(portrait).toHaveJSProperty('currentSrc', new URL('gallery/22-img-0239.jpg', page.url()).href);
+  await expect(portrait).toHaveJSProperty('naturalWidth', 2065);
+  await expect(portrait).toHaveJSProperty('naturalHeight', 2400);
+ });
+});
 
 test('real pinned sources, gallery order and package facts survive',async({page})=>{
  await page.goto('/');
