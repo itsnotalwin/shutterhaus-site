@@ -90,28 +90,39 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 }
 .shell--interior .header-book:hover { background: var(--wash); }
 
-/* Let the photograph reach the viewport edges. The header and content
-   still align with the homepage title, even beyond the reading width. */
+/* Keep the wordmark and page title on the same edge of the cover. */
 html:has(.hero) { --head: clamp(68px, 5.6vw, 84px); scroll-padding-top: calc(var(--head) + var(--sat)); }
-.shell:has(.hero) { --head: inherit; min-height: 100svh; }
+.shell:has(.hero) {
+  --head: inherit;
+  --cover-pad: clamp(var(--pad), calc((100% - var(--max)) / 2 + var(--pad)), 9vw);
+  min-height: 100svh;
+}
 .shell:has(.hero) > .main { max-width: none; padding: 0; }
 .shell:has(.hero) > .site-header {
   max-width: none;
-  padding-inline: calc(var(--pad) + max(0px, (100% - var(--max)) / 2));
+  padding-inline: var(--cover-pad);
   margin-bottom: calc(-1 * (var(--head) + var(--sat)));
   gap: clamp(18px, 4vw, 64px);
 }
 .shell:has(.hero) .header-book { gap: 12px; padding: 9px 15px; border-radius: 4px; min-height: 44px; }
+/* Switch the ink over bright skies without darkening the photographs. */
+.shell:has(.hero__fig--windblown, .hero__fig img[src="heroes/img-0396.jpg"]) {
+  --cover-ink: var(--ink);
+  --cover-logo: brightness(0);
+}
 .shell:has(.hero) > .site-header:not(.is-solid) {
   background: transparent;
   border-bottom-color: transparent;
-  color: var(--paper);
+  color: var(--cover-ink, var(--paper));
 }
-.shell:has(.hero) .site-header:not(.is-solid) .logo img { filter: brightness(0) invert(1); }
-.shell:has(.hero) .site-header:not(.is-solid) :is(.nav-link, .burger, .header-book) { color: var(--paper); }
-.shell:has(.hero) .site-header:not(.is-solid) :focus-visible { outline-color: var(--paper); }
+.shell:has(.hero) .site-header:not(.is-solid) .logo img { filter: var(--cover-logo, brightness(0) invert(1)); }
+.shell:has(.hero) .site-header:not(.is-solid) :is(.nav-link, .burger, .header-book) { color: inherit; }
+.shell:has(.about, .contact) .site-header:not(.is-solid) {
+  text-shadow: 0 1px 3px rgb(0 0 0 / .65);
+}
+.shell:has(.hero) .site-header:not(.is-solid) :focus-visible { outline-color: currentColor; }
 .shell:has(.hero) .site-header:not(.is-solid) .header-book {
-  border-color: rgb(255 255 255 / .72);
+  border-color: currentColor;
   background: transparent;
 }
 .shell:has(.hero) .site-header:not(.is-solid) .header-book:hover { background: rgb(255 255 255 / .15); }
@@ -138,95 +149,79 @@ html:has(.hero) { --head: clamp(68px, 5.6vw, 84px); scroll-padding-top: calc(var
   background: var(--deep);
   color: var(--paper);
 }
-.hero__fig, .hero__fig picture, .hero__fig img, .hero::after {
+.hero__fig, .hero__fig picture, .hero__fig img {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
 }
-.hero__fig img { object-fit: cover; object-position: var(--cover-focus, 56% 13%); }
-.portfolio { --cover-focus: 41% 20%; }
-.portfolio .hero__fig::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse 44% 48% at 0% 76%, rgb(16 16 16 / .56), transparent);
-}
-.about { --cover-focus: 46% 37%; }
-.services { --cover-focus: 52% 7%; }
-.contact { --cover-focus: 45% 13%; }
+/* Frame the original file from edge to edge. Use each portrait's own
+   headroom, including when the screen is much wider than the photo. */
+.hero__fig img { object-fit: cover; object-position: var(--cover-focus, center); }
+.home { --cover-focus: 48% 37%; }
+.portfolio { --cover-focus: 53% 24%; }
+.about { --cover-focus: 40% 38%; }
+.services { --cover-focus: 50% 43.5%; }
+.contact { --cover-focus: 49% 45%; }
 @media (min-aspect-ratio: 2/1) {
-  .contact { --cover-focus: 45% 20%; }
-}
-
-/* Keep the subject at the same scale as a 3:2 frame on wider screens.
-   Allow space for the title on the left, then share the excess on ultrawides.
-   The mask only feathers the outer edges and leaves the face untouched. */
-:is(.portfolio, .about, .services) .hero {
-  background: #171717;
-  --fade-depth: 5rem;
-  --shade-stop: 48%;
+  .portfolio { --cover-focus: 53% 26%; }
+  .about { --cover-focus: 40% 37%; }
+  .services { --cover-focus: 50% 49%; }
 }
 @media (min-aspect-ratio: 6/5) {
-  :is(.portfolio, .about, .services) .hero__fig img {
-    --extra: max(0px, 100% - 150svh);
-    --right: max(0px, (var(--extra) - 54svh) / 2);
-    --left: calc(var(--extra) - var(--right));
-    --fade: min(30%, 45svh);
-    --edges: linear-gradient(90deg,
-      transparent var(--left),
-      rgb(0 0 0 / .15) calc(var(--left) + var(--fade) * .2),
-      rgb(0 0 0 / .85) calc(var(--left) + var(--fade) * .8),
-      #000 calc(var(--left) + var(--fade)),
-      #000 calc(100% - var(--right) - min(var(--right) * 3, 25svh)),
-      transparent calc(100% - var(--right)));
-    padding-inline: var(--left) var(--right);
-    -webkit-mask-image: var(--edges);
-    mask-image: var(--edges);
+  .hero__fig--windblown {
+    container-type: size;
+    overflow: hidden;
+    --wide: max(100cqw, 150cqh);
+    --sky: clamp(0px, calc(var(--head) / 2 + var(--sat) + 26px - var(--wide) * .028), 3.6cqh);
   }
-}
-@media (min-width: 760px) and (min-aspect-ratio: 6/5) {
+  .hero__fig--windblown img {
+    /* Leave clear sky behind the links, using the top of the same frame. */
+    object-position: 56% var(--sky);
+    background: url("/gallery/22-img-0239-home-landscape.webp") 56% top / cover no-repeat;
+    filter: grayscale(1) brightness(.813);
+  }
   @supports (width: 1cqw) {
-    .hero__fig--windblown { container-type: size; overflow: hidden; }
+    /* Register the new 2:3 export over the 1536 × 1024 plaza frame.
+       Only the internal seams between photographs are blended. */
     .hero__fig--windblown::after {
-      /* The original sits at x=620 in the approved 1536 × 1024 composition.
-         Scale and position it with the same cover fit as the wide photograph. */
-      --wide-width: max(100cqw, 150cqh);
-      --wide-height: calc(var(--wide-width) * 2 / 3);
-      --edge-blend: linear-gradient(90deg, transparent, #000 6% 96%, transparent);
+      --seam: linear-gradient(90deg, transparent, #000 9% 94%, transparent);
       content: "";
       position: absolute;
-      top: calc((100cqh - var(--wide-height)) * .13);
-      left: calc((100cqw - var(--wide-width)) * .56 + var(--wide-width) * 620 / 1536);
-      width: calc(var(--wide-height) * 2065 / 2400);
-      height: var(--wide-height);
-      background: url("/gallery/22-img-0239.jpg") center / 100% 100% no-repeat;
-      filter: grayscale(1);
-      -webkit-mask-image: var(--edge-blend);
-      mask-image: var(--edge-blend);
+      top: calc(var(--sky) - var(--wide) * 304 / 1536);
+      left: calc((100cqw - var(--wide)) * .56 + var(--wide) * 614.5 / 1536);
+      width: calc(var(--wide) * 890.5 / 1536);
+      aspect-ratio: 2 / 3;
+      background: url("/heroes/img-0239.jpg") center / cover no-repeat;
+      -webkit-mask-image: var(--seam);
+      mask-image: var(--seam);
       pointer-events: none;
     }
   }
+  .hero:has(.hero__fig--windblown, img[src="heroes/img-0396.jpg"]) {
+    --title-color: var(--ink);
+    --title-shadow: none;
+    --button-hover: var(--charcoal);
+    --button-ink: var(--paper);
+    --button-fill: var(--ink);
+  }
+  .portfolio .hero { --title-shadow: 0 1px 4px #fffa, 0 2px 18px #fff7; }
 }
-.hero::after {
-  content: "";
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, rgb(16 16 16 / .85), rgb(16 16 16 / .65) calc(var(--head) + var(--sat)), transparent calc(var(--head) + var(--sat) + var(--fade-depth, 7rem))),
-    linear-gradient(0deg, rgb(16 16 16 / .87), rgb(16 16 16 / .54) 26%, transparent var(--shade-stop, 58%));
+@media (min-aspect-ratio: 6/5) and (max-width: 1600px) and (max-resolution: 1.5dppx) {
+  .hero__fig--windblown::after { background-image: url("/heroes/img-0239-1440w.webp"); }
 }
 .hero__title {
   position: relative;
   z-index: 1;
   width: 100%;
-  max-width: var(--max);
-  margin-inline: auto;
-  padding: calc(var(--head) + var(--sat) + 20px) var(--pad) calc(clamp(26px, 5vw, 72px) + var(--sab));
+  padding: calc(var(--head) + var(--sat) + 20px) var(--cover-pad) calc(clamp(26px, 5vw, 72px) + var(--sab));
+  color: var(--title-color, var(--paper));
 }
 .page .hero .hero__h {
   font: 400 clamp(46px, 6.4vw, 96px)/.94 "Instrument Serif", Georgia, serif;
   letter-spacing: -.025em;
+  text-shadow: var(--title-shadow, 0 1px 3px rgb(0 0 0 / .55), 0 2px 14px rgb(0 0 0 / .45));
 }
 .hero__explore {
   display: inline-flex;
@@ -236,21 +231,21 @@ html:has(.hero) { --head: clamp(68px, 5.6vw, 84px); scroll-padding-top: calc(var
   margin-top: clamp(14px, 2vw, 24px);
   padding: 10px 16px;
   border-radius: 4px;
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--button-ink, var(--ink));
+  background: var(--button-fill, var(--paper));
   font-size: 13px;
   font-weight: 600;
 }
-.hero__explore:hover { background: var(--wash); }
-.hero__explore:focus-visible { outline-color: var(--paper); }
+.hero__explore:hover { background: var(--button-hover, var(--wash)); }
+.hero__explore:focus-visible { outline-color: var(--title-color, var(--paper)); }
 @media (max-width: 759px) {
-  .home .hero__fig img { object-position: 53% 20%; }
   .page .hero .hero__h { font-size: clamp(46px, 11vw, 65px); }
 }
 @media (max-height: 480px) and (orientation: landscape) {
+  .shell:has(.hero) .site-header .logo { max-width: 26vw; }
+  .hero__explore { gap: 9px; padding-inline: 11px; }
   .page .hero .hero__h { font-size: clamp(38px, 13vh, 56px); }
   .hero__title { padding-bottom: calc(18px + var(--sab)); }
-  :is(.portfolio, .about, .services) .hero { --fade-depth: 2.5rem; }
 }
 
 .page .section-label h2 { display: flex; align-items: center; gap: 18px; font: 700 12px/1.5 var(--font-body); letter-spacing: .15em; text-transform: uppercase; }
@@ -542,7 +537,6 @@ html:has(.hero) { --head: clamp(68px, 5.6vw, 84px); scroll-padding-top: calc(var
     font: 550 12px/1 var(--font-body);
   }
   .site-header .burger__bars, .site-header .burger__bars i { width: 19px; }
-  .shell:has(.hero) .site-header:not(.is-solid) .burger { border-color: rgb(255 255 255 / .64); }
   html.nav-locked { overflow: hidden; background: var(--deep); }
   body.nav-open, .nav-open .site-header { color: var(--paper); background: var(--deep); }
   .nav-open .site-header { border-bottom-color: #393939; }

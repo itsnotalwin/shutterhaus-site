@@ -182,7 +182,7 @@ export const SITE: SiteConfig = {
   ],
   // Backlit, windblown outdoor portrait. The face reads in both hero formats.
   heroPhoto: "22-img-0239.jpg",
-  services: { eyebrow: "Photography", heading: "Sessions & pricing.", cta: "View packages", photo: "42-img-0095.jpg" },
+  services: { eyebrow: "Photography", heading: "Sessions & pricing.", cta: "View packages", photo: "18-img-0043.jpg" },
 };
 
 /** Fonts loaded in index.html. Change these to re-skin the type. */

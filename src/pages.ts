@@ -575,7 +575,7 @@ export function portfolioPage(photos: Photo[], expanded = false, collection: str
     );
   }
 
-  const workLead = photos.find(photo => photo.visible && photo.filename === "32-img-0404.jpg") ?? ordered.find(photo => photo.visible);
+  const workLead = photos.find(photo => photo.visible && photo.filename === "30-img-0396.jpg") ?? ordered.find(photo => photo.visible);
   const covers = WORK_EDITS.map(edit => {
     const p = editCover(edit, ordered, photos);
     if (!p) return "";
@@ -703,26 +703,58 @@ export function homePage(photos: Photo[]): string {
   </section>`;
 }
 
-/** Shared full-viewport opening. Only the homepage uses the art-directed wide frame. */
-export function pageHero(hero: Photo | undefined, lines: [string, string], href: string, action: string): string {
-  const jump = href.includes("#");
-  const windblown = !jump && hero?.url === "gallery/22-img-0239.jpg";
-  const wideCover = windblown
-    ? `<source media="(min-width: 760px) and (min-aspect-ratio: 6/5)" type="image/webp" srcset="./gallery/22-img-0239-home-landscape.webp" />`
-    : "";
-  // A cover must fill both axes. Tall screens can need a source much wider
-  // than the viewport. Keep the original for dense displays and large windows.
-  const width = hero?.width || 1200;
-  const height = hero?.height || 1600;
-  const sizes = `max(100vw, ${Math.ceil(width / height * 10000) / 100}svh)`;
-  const sources = hero && pictureFor(hero.url, sizes, hero.width, "(max-resolution: 1.99dppx) and (max-width: 1600px)");
-  const image = hero ? `<figure class="hero__fig${windblown ? " hero__fig--windblown" : ""}"><picture>${wideCover}${sources}
-    <img src="${escapeHtml(hero.url)}" alt="${escapeHtml(hero.alt || "Featured Shutterhaus photograph")}"
-      width="${width}" height="${height}" decoding="async" loading="eager" fetchpriority="high" />
-  </picture></figure>` : "";
+type Cover = Pick<Photo, "url" | "alt" | "width" | "height">;
 
+// Use the uncropped exports only on covers. Keep the gallery's own crops,
+// visibility rules and the editor's ability to publish a different Home photo.
+const coverOriginals = new Map<string, Cover>([
+  ["gallery/22-img-0239.jpg", {
+    url: "heroes/img-0239.jpg", width: 3456, height: 5184,
+    alt: "A breeze lifts a woman’s hair in the sunlight on a city square.",
+  }],
+  ["gallery/30-img-0396.jpg", {
+    url: "heroes/img-0396.jpg", width: 3331, height: 4997,
+    alt: "A woman sits by a railing with one hand behind her head.",
+  }],
+  ["gallery/18-img-0043.jpg", {
+    url: "heroes/img-0043.jpg", width: 3456, height: 5184,
+    alt: "A woman rests her hand against her cheek on a palm-lined street.",
+  }],
+  ["gallery/35-img-0482.jpg", {
+    url: "heroes/img-0482.jpg", width: 3456, height: 5184,
+    alt: "A woman looks across the sea with one side of her face in sunlight.",
+  }],
+]);
+
+function coverImage(photo: Cover, home: boolean): string {
+  const hero = coverOriginals.get(photo.url) ?? photo;
+  const width = hero.width || 1200;
+  const height = hero.height || 1600;
+  // With object-fit: cover, a tall screen can display more pixels across
+  // the photograph than the viewport is wide.
+  const sizes = `max(100vw, ${Math.ceil(width / height * 10000) / 100}svh)`;
+  const wide = home && hero.url === "heroes/img-0239.jpg";
+  let sources = wide
+    ? '<source media="(min-aspect-ratio: 6/5)" type="image/webp" srcset="./gallery/22-img-0239-home-landscape.webp" />'
+    : "";
+  let responsive = "";
+  if (hero.url.startsWith("heroes/")) {
+    const candidates = [960, 1440, 2160].map(w => `${hero.url.slice(0, -4)}-${w}w.webp ${w}w`);
+    candidates.push(`${hero.url} ${width}w`);
+    responsive = ` srcset="${escapeHtml(candidates.join(", "))}" sizes="${sizes}"`;
+  } else {
+    sources = pictureFor(hero.url, sizes, hero.width, "(max-resolution: 1.99dppx) and (max-width: 1600px)");
+  }
+  return `<figure class="hero__fig${wide ? " hero__fig--windblown" : ""}"><picture>${sources}
+    <img src="${escapeHtml(hero.url)}"${responsive} alt="${escapeHtml(hero.alt || "Featured Shutterhaus photograph")}"
+      width="${width}" height="${height}" decoding="async" loading="eager" fetchpriority="high" />
+  </picture></figure>`;
+}
+
+export function pageHero(photo: Cover | undefined, lines: [string, string], href: string, action: string): string {
+  const jump = href.includes("#");
   return `<div class="hero">
-    ${image}
+    ${photo ? coverImage(photo, !jump) : ""}
     <div class="hero__title">
       <h1 class="hero__h">${lines.map(escapeHtml).join("<br /> ")}</h1>
       <a class="hero__explore" href="${escapeHtml(href)}">${escapeHtml(action)}

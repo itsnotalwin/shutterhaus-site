@@ -376,7 +376,7 @@ test('pre-rendered Home retains Work link focus through resizing and published c
     w.eval(mainBundle.outputFiles[0].text);
     const image = app.querySelector('.hero__fig img');
     const explore = app.querySelector('.hero__explore');
-    assert.match(image.getAttribute('src'), /22-img-0239/);
+    assert.match(image.getAttribute('src'), /heroes\/img-0239/);
     assert.equal(explore.getAttribute('href'), './portfolio.html');
     assert.equal(app.querySelectorAll('main img').length, 1);
     assert.equal(app.querySelector('footer'), null);

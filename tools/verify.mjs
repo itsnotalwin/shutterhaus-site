@@ -325,7 +325,7 @@ check("band carries contact links", grid.bandLinks >= 2, String(grid.bandLinks))
   check("longest same-shoot run stays short", worstRun <= 2, `${worstRun} in a row`);
 }
 check("no horizontal overflow", info.overflow <= 0, `${info.overflow}px`);
-check("homepage portrait renders in black and white", info.portraitFilter === "grayscale(1)", info.portraitFilter);
+check("homepage portrait renders in black and white", info.portraitFilter.startsWith("grayscale(1)"), info.portraitFilter);
 check("cover crops stay inside photograph slots", info.coverCrops.every(c => ["hero__fig", "photo-trigger"].includes(c)),
   info.coverCrops.join(", ") || "none");
 check("off-white page extends to the outer edges", info.bodyBg === "rgb(246, 246, 246)", info.bodyBg);
@@ -680,12 +680,12 @@ for (const width of reviewWidths) {
         const rect = selector => document.querySelector(selector).getBoundingClientRect();
         const header = rect('.site-header'), photo = rect('.hero__fig'), action = rect('.hero__explore');
         const cover = document.querySelector('.hero__fig img');
-        const wide = matchMedia('(min-width: 760px) and (min-aspect-ratio: 6/5)').matches;
+        const wide = matchMedia('(min-aspect-ratio: 6/5)').matches;
         const filename = new URL(cover.currentSrc).pathname.split('/').pop();
-        const portraitRatio = Math.abs(cover.naturalWidth / cover.naturalHeight - 2065 / 2400) < .01;
+        const portraitRatio = Math.abs(cover.naturalWidth / cover.naturalHeight - 2 / 3) < .01;
         const usesApprovedCover = wide
-          ? filename === '22-img-0239-home-landscape.webp' && getComputedStyle(cover.closest('.hero__fig'), '::after').backgroundImage.includes('22-img-0239.jpg')
-          : /^22-img-0239-\\d+w\\.webp$/.test(filename) && portraitRatio;
+          ? filename === '22-img-0239-home-landscape.webp' && getComputedStyle(cover.closest('.hero__fig'), '::after').backgroundImage.includes('heroes/img-0239')
+          : /^img-0239-\\d+w\\.webp$/.test(filename) && portraitRatio;
         return {
           overlay: Math.abs(header.top - photo.top) <= 1 && header.bottom < photo.bottom,
           fullBleed: photo.left <= 1 && photo.right >= innerWidth - 1,

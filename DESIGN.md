@@ -86,13 +86,13 @@ components:
 
 Each of the five main pages opens with a full-screen portrait by Alwin Newman. A two-line Instrument Serif title and one action sit at the lower left. Home leads to Work. On the other pages, a downward arrow points to the content below. Collection links and booking shortcuts go straight to the photographs or enquiry form.
 
-- Alwin’s photographs in black and white
+- Alwin’s black-and-white photographs
 - Instrument Serif headlines and Montserrat controls
 - Off-white paper, charcoal panels and visible keyboard focus
 
 ## Colors
 
-Off-white paper is the surface for Work, About, Sessions and Contact. Use charcoal for the Work booking panel and the contact details, and pale grey for the featured session and enquiry form. Use off-white type over the opening photographs, with a fade behind the navigation and action for contrast.
+Off-white paper is the surface for Work, About, Sessions and Contact. Use charcoal for the Work booking panel and the contact details, and pale grey for the featured session and enquiry form. Choose charcoal or off-white type to suit the light in each photograph. Keep the faces and edges free of shading.
 
 ## Typography
 
@@ -100,13 +100,13 @@ Instrument Serif is the display face for page titles, package names, prices and 
 
 ## Layout
 
-Home fills the viewport with one portrait, the navigation and the link to Work. Narrow layouts serve the windblown portrait at a size appropriate to the display, including Alwin’s full 2,065 × 2,400 source on high-density screens. On wide screens it aligns that portrait over the approved plaza composition, with its edges blended into the wider background.
+Home fills the viewport with one portrait, the navigation and the link to Work. Narrow layouts serve the windblown portrait at a size appropriate to the display, including Alwin’s full 3,456 × 5,184 source on high-density screens. On wide screens it aligns that portrait over the approved plaza composition, with its edges blended into the wider background.
 
-Work opens with a seated portrait by the railing, then five collection covers with titles below the frames and a full-frame gallery. About opens with a street portrait and pairs the biography with Alwin’s beach photograph. Work, About and Sessions limit the portrait width relative to the screen height. Extra space on wide screens fades into charcoal to preserve headroom. On phones, Work places Landscapes and Families side by side at their natural ratios. Sessions puts prices, shoot specifications, photo counts and enquiry links above the package photographs. Its phone picker shows the price and duration of each choice. Contact places email and WhatsApp in the introduction, above the form on phones.
+Work opens with a seated portrait by the railing, then five collection covers with titles below the frames and a full-frame gallery. About opens with a street portrait and pairs the biography with Alwin’s beach photograph. Each cover fills the screen. Use the uncropped files from `public/heroes/` and adjust the focal point for each pose. Keep the gallery crops separate. On phones, Work places Landscapes and Families side by side at their natural ratios. Sessions puts prices, shoot specifications, photo counts and enquiry links above the package photographs. Its phone picker shows the price and duration of each choice. Contact places email and WhatsApp in the introduction, above the form on phones.
 
 ## Elevation & Depth
 
-Use neutral surface fills and fine rules for structure. The full-bleed hero and collection labels use dark fades for legible text. The photo viewer frames the photograph with charcoal control bars. Zoom and Close sit above the photograph. The count sits alongside Zoom and Close. Nearby thumbnails, Previous and Next sit below, clear of device insets. Phone visitors see a screen-sized image on opening. Zoom requests the largest published image and supports dragging to inspect detail.
+Use neutral surface fills and fine rules for structure. Keep the opening photograph visible from edge to edge, without a vignette or a separate title panel. The photo viewer frames the photograph with charcoal control bars. Zoom and Close sit above the photograph. The count sits alongside Zoom and Close. Nearby thumbnails, Previous and Next sit below, clear of device insets. Phone visitors see a screen-sized image on opening. Zoom requests the largest published image and supports dragging to inspect detail.
 
 ## Shapes
 
@@ -114,7 +114,7 @@ Photographs have square edges. Controls have a 4 px radius. Portrait and session
 
 ## Components
 
-- **Navigation** places a white wordmark and outlined booking action over each portrait. As visitors scroll, the header switches to charcoal on off-white paper. The compact header opens a keyboard-accessible drawer.
+- **Navigation** places the wordmark and outlined booking action over each portrait. Use charcoal over the bright sky on Home and Work and off-white on the other pages. As visitors scroll, the header switches to charcoal on off-white paper. The compact header opens a keyboard-accessible drawer.
 - **Buttons** use a compact silhouette with sentence-case Montserrat labels and a visible outline on keyboard focus.
 - **Icons** use rounded, single-weight strokes alongside text labels. Button arrows and gallery chevrons respond to interaction, and new photographs settle in briefly inside the viewer. Reduced-motion preferences make these changes immediate.
 - **Fields** have visible labels above the input, a thin grey border and a stronger ink border for invalid values.
@@ -122,6 +122,6 @@ Photographs have square edges. Controls have a 4 px radius. Portrait and session
 
 ## Do's and Don'ts
 
-- Do keep original files intact and apply grayscale once to the displayed photograph.
+- Do preserve the original pixels and keep the gallery and photo viewer monochrome.
 - Do keep photo controls visible and respect reduced-motion preferences.
 - Do keep session facts in the shared pricing data.

@@ -5,7 +5,7 @@ test('Home renders the same static portrait and Work action with or without moti
     await page.emulateMedia({reducedMotion: preference});
     await page.goto('/');
     const hero = page.locator('.hero');
-    await expect(hero.locator('img')).toHaveAttribute('src', /22-img-0239/);
+    await expect(hero.locator('img')).toHaveAttribute('src', "heroes/img-0239.jpg");
     await expect(hero.getByRole('link', {name:'Explore the series'})).toBeVisible();
     expect(await hero.evaluate(el => el.getAnimations({subtree:true}).length)).toBe(0);
   }

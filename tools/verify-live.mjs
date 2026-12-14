@@ -26,25 +26,22 @@ assert.ok(released, `Live domain must serve release ${expected}`);
 console.log(`PASS live release ${expected}`);
 
 const assets = new Set();
+const portraits = { index: '0239', portfolio: '0396', about: '0009', services: '0043', contact: '0482' };
 for (const route of ['index', 'portfolio', 'about', 'services', 'contact', 'admin']) {
   const html = await (await get(`${route}.html`)).text();
   assert.match(html, /<title>[^<]*Shutterhaus/i, `${route}: page title`);
-  if (route === 'index') {
-    const path = 'gallery/22-img-0239.jpg';
+  if (route in portraits) {
+    const base = 'heroes/img-' + portraits[route];
+    const path = base + '.jpg';
     const hero = html.match(/<figure class="hero__fig\b[^"]*"[^>]*><picture>[\s\S]*?<img[^>]+src="([^"]+)"/);
-    assert.equal(new URL(hero?.[1] ?? '/', origin).pathname, new URL(path, origin).pathname, 'Homepage uses the full portrait');
-    assert.match(html, /gallery\/22-img-0239-home-landscape\.webp/, 'Homepage keeps the wide composition');
-    const phonePath = 'gallery/22-img-0239-800w.webp';
-    assert.ok(html.includes(phonePath), 'Homepage advertises the phone portrait');
-    const phone = Buffer.from(await (await get(phonePath)).arrayBuffer());
-    assert.ok(phone.equals(await readFile(new URL('../public/' + phonePath, import.meta.url))), 'CDN serves the responsive phone photograph');
-    const widePath = 'gallery/22-img-0239-home-landscape.webp';
-    const wide = Buffer.from(await (await get(widePath)).arrayBuffer());
-    assert.ok(wide.equals(await readFile(new URL('../public/' + widePath, import.meta.url))), 'CDN serves the approved wide composition');
-    const served = Buffer.from(await (await get(path)).arrayBuffer());
-    const original = await readFile(new URL('../public/' + path, import.meta.url));
-    assert.ok(served.equals(original), 'CDN serves the original JPEG bytes');
-    console.log('PASS full-resolution homepage photograph');
+    assert.equal(new URL(hero?.[1] ?? '/', origin).pathname, new URL(path, origin).pathname, route + ' uses the full portrait');
+    for (const file of [base + '-960w.webp', base + '-1440w.webp', base + '-2160w.webp', path]) {
+      assert.ok(html.includes(file), route + ' advertises ' + file);
+      const served = Buffer.from(await (await get(file)).arrayBuffer());
+      const original = await readFile(new URL('../public/' + file, import.meta.url));
+      assert.ok(served.equals(original), 'CDN serves the expected bytes for ' + file);
+    }
+    console.log('PASS responsive and full-resolution photographs on ' + route);
   }
   if (route !== 'admin') assert.match(html, /<h1[\s>]/, `${route}: pre-rendered heading`);
   if (route === 'contact') assert.match(html, /action="https:\/\/formspree\.io\/f\/xjyklqkp"/, 'Contact endpoint');

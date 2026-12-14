@@ -26,21 +26,29 @@ for(const width of [320,390,430,768,1024,1440,1920]) {
     return [left, top, innerWidth - right, innerHeight - bottom];
    });
    expect(edges.every(edge => Math.abs(edge) <= 1), `${route} cover gaps: ${edges}`).toBe(true);
+   await expect(portrait).toHaveCSS('mask-image','none');
+   await expect(portrait).toHaveCSS('padding','0px');
+   await expect(page.locator('.hero')).toHaveCSS('background-image','none');
+   expect(await page.locator('.hero').evaluate(el => getComputedStyle(el,'::after').backgroundImage)).toBe('none');
    if (route === 'home') {
-    const wide = await page.evaluate(() => matchMedia('(min-width: 760px) and (min-aspect-ratio: 6/5)').matches);
-    const file = wide ? '22-img-0239-home-landscape.webp' : `22-img-0239-${width<760?800:1200}w.webp`;
-    await expect(portrait).toHaveJSProperty('currentSrc', new URL('gallery/' + file, page.url()).href);
+    const wide = await page.evaluate(() => matchMedia('(min-aspect-ratio: 6/5)').matches);
+    const file = wide ? 'gallery/22-img-0239-home-landscape.webp' : `heroes/img-0239-${width<=960?960:1440}w.webp`;
+    await expect(portrait).toHaveJSProperty('currentSrc', new URL(file, page.url()).href);
     const ratio = await portrait.evaluate((img: HTMLImageElement) => img.naturalWidth/img.naturalHeight);
-    expect(ratio).toBeCloseTo(wide ? 1536/1024 : 2065/2400, 2);
+    expect(ratio).toBeCloseTo(wide ? 1536/1024 : 2/3, 2);
     const detail = await page.locator('.hero__fig').evaluate(el => getComputedStyle(el, '::after').backgroundImage);
-    if (wide) expect(detail).toContain('22-img-0239.jpg');
+    if (wide) expect(detail).toContain(width <= 1600 ? 'heroes/img-0239-1440w.webp' : 'heroes/img-0239.jpg');
+    else expect(detail).toBe('none');
    }
    const images=await page.locator('main img').evaluateAll(images=>(images as HTMLImageElement[])
      .filter(el=>!el.closest('[aria-hidden=true]')).map(el=>({ok:el.naturalWidth>0,alt:el.alt})));
    expect(images.every(i=>i.ok&&i.alt.length>0),`${route} media/alt`).toBe(true);
-   const monochrome = await page.locator('main picture img').evaluateAll(photos => photos.every(photo =>
-     getComputedStyle(photo).filter === 'grayscale(1)' && getComputedStyle(photo.closest('picture')!).filter === 'none'));
-   expect(monochrome, route + ' photograph treatment').toBe(true);
+   const treatment = await page.locator('main picture img').evaluateAll(photos => photos.every(photo => {
+     const filter = getComputedStyle(photo).filter;
+     return filter.startsWith('grayscale(1)') &&
+       getComputedStyle(photo.closest('picture')!).filter === 'none';
+   }));
+   expect(treatment, route + ' photograph treatment').toBe(true);
    const clipped=await page.locator('h1,h2,.cta,.cform input,.cform select').evaluateAll(els=>els.filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>el.textContent));
    expect(clipped,`${route} clipped text`).toEqual([]);
    const canonical=route==='home'?'https://shutterhausvisuals.co.za/':`https://shutterhausvisuals.co.za/${route}.html`;
@@ -59,33 +67,40 @@ for(const width of [320,390,430,768,1024,1440,1920]) {
 
 test.describe('high-density portrait cover', () => {
  test.use({viewport:{width:390,height:844},deviceScaleFactor:3});
- test('uses the original when the display can show its detail', async ({page}) => {
-  for (const [path, file, width, height] of [
-   ['/', '22-img-0239.jpg', 2065, 2400],
-   ['/portfolio.html', '32-img-0404.jpg', 1600, 2400],
-   ['/about.html', '14-img-0026.jpg', 1600, 2400],
-   ['/services.html', '42-img-0095.jpg', 1920, 2400],
-   ['/contact.html', '35-img-0482.jpg', 1920, 2400],
+ test('chooses sharp phone images and uncropped originals on dense large screens', async ({page}) => {
+  for (const [route, id, width, height] of [
+    ['index', '0239', 3456, 5184], ['portfolio', '0396', 3331, 4997],
+    ['about', '0009', 3456, 5184], ['services', '0043', 3456, 5184], ['contact', '0482', 3456, 5184],
   ] as const) {
-   await page.goto(path);
+   await page.setViewportSize({width:390,height:844});
+   await page.goto('/' + route + '.html');
    const portrait = page.locator('.hero__fig img');
-   await expect(portrait).toHaveJSProperty('currentSrc', new URL('gallery/' + file, page.url()).href);
-   await expect(portrait).toHaveJSProperty('naturalWidth', width);
-   await expect(portrait).toHaveJSProperty('naturalHeight', height);
+   const base = new URL('heroes/img-' + id, page.url()).href;
+   await expect(portrait).toHaveJSProperty('currentSrc', base + '-2160w.webp');
+   await page.setViewportSize({width:1024,height:1366});
+   await expect(portrait).toHaveJSProperty('currentSrc', base + '.jpg');
+   const dimensions = await portrait.evaluate(async (el: HTMLImageElement) => {
+     // Natural dimensions on the srcset element itself are density-corrected.
+     const original = new Image();
+     original.src = el.currentSrc;
+     await original.decode();
+     return [original.naturalWidth, original.naturalHeight];
+   });
+   expect(dimensions).toEqual([width,height]);
   }
  });
 });
 
 test('real pinned sources, gallery order and package facts survive',async({page})=>{
  await page.goto('/');
- await expect(page.locator('.hero__fig img')).toHaveAttribute('src',/22-img-0239/);
+ await expect(page.locator('.hero__fig img')).toHaveAttribute('src',"heroes/img-0239.jpg");
  await expect(page.locator('main img')).toHaveCount(1);
  await expect(page.locator('footer')).toHaveCount(0);
  await page.goto('/about.html');
- await expect(page.locator('.hero__fig img')).toHaveAttribute('src',/14-img-0026/);
+ await expect(page.locator('.hero__fig img')).toHaveAttribute('src',"heroes/img-0009.jpg");
  await expect(page.locator('.about__fig img')).toHaveAttribute('src',/55-metal-detector/);
  await page.goto('/portfolio.html');
- await expect(page.locator('.hero__fig img')).toHaveAttribute('src',/32-img-0404/);
+ await expect(page.locator('.hero__fig img')).toHaveAttribute('src',"heroes/img-0396.jpg");
  await expect(page.locator('.pf-cell')).toHaveCount(30);
  await page.setViewportSize({width:1440,height:1000});await page.reload();
  const expected=JSON.parse(readFileSync('tests/fixtures/portfolio-order.json','utf8'));
@@ -199,15 +214,19 @@ test('collection covers preserve the pictured faces on phones and wide screens',
  }
 });
 
-test('hero portraits keep hair and chin in frame and clear of text and controls', async ({page}) => {
+test('hero portraits keep faces in frame and clear of text and controls', async ({page}) => {
   // Head bounds in the original photo, as fractions from the top left.
   const portraits = {
-    portfolio: [.30, .20, .55, .45],
-    about: [.32, .29, .57, .56],
-    services: [.38, .13, .63, .42],
+    index: [.32, .265, .65, .525],
+    portfolio: [.39, .189, .63, .465],
+    about: [.32, .28, .54, .51],
+    // The closer Sessions portrait fills a wide frame from forehead to chin.
+    services: [.35, .37, .66, .629],
+    contact: [.40, .354, .60, .557],
   };
+  test.setTimeout(60000);
   const sizes = [[320,568], [390,844], [430,932], [568,320], [844,390], [768,1024],
-    [1024,768], [1366,768], [1440,900], [1920,1080], [2560,1080], [3440,1440]];
+    [1024,768], [1180,820], [1280,720], [1366,768], [1440,900], [1920,1080], [2560,1080], [3440,1440]];
   for (const [route, bounds] of Object.entries(portraits)) {
     await page.goto('/' + route + '.html');
     await page.evaluate(() => document.fonts.ready);
@@ -217,17 +236,24 @@ test('hero portraits keep hair and chin in frame and clear of text and controls'
       // Wait for the browser to finish the change before measuring the photo.
       await page.waitForFunction(() => {
         const img = document.querySelector<HTMLImageElement>('.hero__fig img');
-        return img?.complete && img.naturalWidth > 0;
+        const portfolio = document.querySelector<HTMLElement>('.portfolio');
+        if (portfolio && portfolio.dataset.mobileLayout !== String(innerWidth <= 760)) return false;
+        if (!img?.complete || !img.naturalWidth) return false;
+        const wide = img.closest('.hero__fig--windblown') && matchMedia('(min-aspect-ratio:6/5)').matches;
+        return img.currentSrc.endsWith('home-landscape.webp') === Boolean(wide);
       });
-      const problems = await page.locator('.hero__fig img').evaluate((img: HTMLImageElement, bounds) => {
+      const problems = await page.evaluate(bounds => {
+        const img = document.querySelector<HTMLImageElement>('.hero__fig img')!;
         const css = getComputedStyle(img);
         const box = img.getBoundingClientRect();
         const pad = parseFloat(css.paddingLeft);
         const w = box.width - pad - parseFloat(css.paddingRight);
         const scale = Math.max(w / img.naturalWidth, box.height / img.naturalHeight);
         const iw = img.naturalWidth * scale, ih = img.naturalHeight * scale;
-        const [x, y] = css.objectPosition.split(' ').map(v => parseFloat(v) / 100);
-        const ox = box.left + pad + (w - iw) * x, oy = box.top + (box.height - ih) * y;
+        const [x, y] = css.objectPosition.split(' ');
+        const offset = (value: string, space: number) => parseFloat(value) * (value.endsWith('%') ? space / 100 : 1);
+        const ox = box.left + pad + offset(x, w - iw), oy = box.top + offset(y, box.height - ih);
+        if (img.currentSrc.endsWith('home-landscape.webp')) bounds = [.59, .042, .76, .39];
         const left = ox + bounds[0]*iw, top = oy + bounds[1]*ih;
         const right = ox + bounds[2]*iw, bottom = oy + bounds[3]*ih;
         const errors = [];
