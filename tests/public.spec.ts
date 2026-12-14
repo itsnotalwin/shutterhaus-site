@@ -62,9 +62,9 @@ test.describe('high-density portrait cover', () => {
  test('uses the original when the display can show its detail', async ({page}) => {
   for (const [path, file, width, height] of [
    ['/', '22-img-0239.jpg', 2065, 2400],
-   ['/portfolio.html', '27-img-0297.jpg', 2400, 1866],
-   ['/about.html', '33-img-0426.jpg', 2092, 2400],
-   ['/services.html', '46-img-0119.jpg', 1920, 2400],
+   ['/portfolio.html', '32-img-0404.jpg', 1600, 2400],
+   ['/about.html', '14-img-0026.jpg', 1600, 2400],
+   ['/services.html', '42-img-0095.jpg', 1920, 2400],
    ['/contact.html', '35-img-0482.jpg', 1920, 2400],
   ] as const) {
    await page.goto(path);
@@ -82,10 +82,10 @@ test('real pinned sources, gallery order and package facts survive',async({page}
  await expect(page.locator('main img')).toHaveCount(1);
  await expect(page.locator('footer')).toHaveCount(0);
  await page.goto('/about.html');
- await expect(page.locator('.hero__fig img')).toHaveAttribute('src',/33-img-0426/);
+ await expect(page.locator('.hero__fig img')).toHaveAttribute('src',/14-img-0026/);
  await expect(page.locator('.about__fig img')).toHaveAttribute('src',/55-metal-detector/);
  await page.goto('/portfolio.html');
- await expect(page.locator('.hero__fig img')).toHaveAttribute('src',/27-img-0297/);
+ await expect(page.locator('.hero__fig img')).toHaveAttribute('src',/32-img-0404/);
  await expect(page.locator('.pf-cell')).toHaveCount(30);
  await page.setViewportSize({width:1440,height:1000});await page.reload();
  const expected=JSON.parse(readFileSync('tests/fixtures/portfolio-order.json','utf8'));
@@ -197,4 +197,53 @@ test('collection covers preserve the pictured faces on phones and wide screens',
    expect(visibleFaces.filter(photo => !photo.inside), route + ' at ' + width).toEqual([]);
   }
  }
+});
+
+test('hero portraits keep hair and chin in frame and clear of text and controls', async ({page}) => {
+  // Head bounds in the original photo, as fractions from the top left.
+  const portraits = {
+    portfolio: [.30, .20, .55, .45],
+    about: [.32, .29, .57, .56],
+    services: [.38, .13, .63, .42],
+  };
+  const sizes = [[320,568], [390,844], [430,932], [568,320], [844,390], [768,1024],
+    [1024,768], [1366,768], [1440,900], [1920,1080], [2560,1080], [3440,1440]];
+  for (const [route, bounds] of Object.entries(portraits)) {
+    await page.goto('/' + route + '.html');
+    await page.evaluate(() => document.fonts.ready);
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({width, height});
+      // A resize can replace the selected srcset candidate during decode.
+      // Wait for the browser to finish the change before measuring the photo.
+      await page.waitForFunction(() => {
+        const img = document.querySelector<HTMLImageElement>('.hero__fig img');
+        return img?.complete && img.naturalWidth > 0;
+      });
+      const problems = await page.locator('.hero__fig img').evaluate((img: HTMLImageElement, bounds) => {
+        const css = getComputedStyle(img);
+        const box = img.getBoundingClientRect();
+        const pad = parseFloat(css.paddingLeft);
+        const w = box.width - pad - parseFloat(css.paddingRight);
+        const scale = Math.max(w / img.naturalWidth, box.height / img.naturalHeight);
+        const iw = img.naturalWidth * scale, ih = img.naturalHeight * scale;
+        const [x, y] = css.objectPosition.split(' ').map(v => parseFloat(v) / 100);
+        const ox = box.left + pad + (w - iw) * x, oy = box.top + (box.height - ih) * y;
+        const left = ox + bounds[0]*iw, top = oy + bounds[1]*ih;
+        const right = ox + bounds[2]*iw, bottom = oy + bounds[3]*ih;
+        const errors = [];
+        if (left < box.left + pad || right > box.left + pad + w || top < 0 || bottom > innerHeight)
+          errors.push('cropped head');
+        const overlaps = (r: DOMRect) => r.left < right && r.right > left && r.top < bottom && r.bottom > top;
+        const title = document.createRange();
+        title.selectNodeContents(document.querySelector('.hero h1')!);
+        if ([...title.getClientRects()].some(overlaps)) errors.push('title');
+        for (const el of document.querySelectorAll('.hero__explore, .site-header a, .burger')) {
+          if (getComputedStyle(el).visibility === 'visible' && overlaps(el.getBoundingClientRect()))
+            errors.push(el.className);
+        }
+        return errors;
+      }, bounds);
+      expect.soft(problems, route + ' at ' + width + 'x' + height).toEqual([]);
+    }
+  }
 });

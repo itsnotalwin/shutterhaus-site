@@ -15,7 +15,7 @@ export function aboutPage(photos: Photo[]): string {
   const a = SITE.about;
   const beach = photos.find(photo => photo.filename === a.photo) ?? DEMO_PHOTOS.find(photo => photo.filename === a.photo);
   return `<section class="page about">
-    ${pageHero(coverPhoto(photos, "33-img-0426.jpg"), ["Behind", "the lens."], "./about.html#story", "Meet Alwin")}
+    ${pageHero(coverPhoto(photos, "14-img-0026.jpg"), ["Behind", "the lens."], "./about.html#story", "Meet Alwin")}
     <div class="page-content about-intro" id="story" tabindex="-1">
       <div class="about-story__copy">
         <h2>${escapeHtml(a.heading)}</h2>

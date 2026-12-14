@@ -575,7 +575,7 @@ export function portfolioPage(photos: Photo[], expanded = false, collection: str
     );
   }
 
-  const workLead = photos.find(photo => photo.visible && photo.filename === "27-img-0297.jpg") ?? ordered.find(photo => photo.visible);
+  const workLead = photos.find(photo => photo.visible && photo.filename === "32-img-0404.jpg") ?? ordered.find(photo => photo.visible);
   const covers = WORK_EDITS.map(edit => {
     const p = editCover(edit, ordered, photos);
     if (!p) return "";

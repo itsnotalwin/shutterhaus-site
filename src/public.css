@@ -146,19 +146,45 @@ html:has(.hero) { --head: clamp(68px, 5.6vw, 84px); scroll-padding-top: calc(var
   height: 100%;
 }
 .hero__fig img { object-fit: cover; object-position: var(--cover-focus, 56% 13%); }
-.portfolio { --cover-focus: 74% 0%; }
-.about { --cover-focus: 50% 5%; }
-.services { --cover-focus: 55% 19%; }
+.portfolio { --cover-focus: 41% 20%; }
+.portfolio .hero__fig::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 44% 48% at 0% 76%, rgb(16 16 16 / .56), transparent);
+}
+.about { --cover-focus: 46% 37%; }
+.services { --cover-focus: 52% 7%; }
 .contact { --cover-focus: 45% 13%; }
 @media (min-aspect-ratio: 2/1) {
-  .about { --cover-focus: 50% 13%; }
-  .services { --cover-focus: 55% 24%; }
   .contact { --cover-focus: 45% 20%; }
 }
-.portfolio .hero { --fade-depth: 4rem; }
-@media (max-aspect-ratio: 3/4) {
-  /* Move the sitter's face clear of the menu on a tall phone. */
-  .portfolio { --cover-focus: 81% 0%; }
+
+/* Keep the subject at the same scale as a 3:2 frame on wider screens.
+   Allow space for the title on the left, then share the excess on ultrawides.
+   The mask only feathers the outer edges and leaves the face untouched. */
+:is(.portfolio, .about, .services) .hero {
+  background: #171717;
+  --fade-depth: 5rem;
+  --shade-stop: 48%;
+}
+@media (min-aspect-ratio: 6/5) {
+  :is(.portfolio, .about, .services) .hero__fig img {
+    --extra: max(0px, 100% - 150svh);
+    --right: max(0px, (var(--extra) - 54svh) / 2);
+    --left: calc(var(--extra) - var(--right));
+    --fade: min(30%, 45svh);
+    --edges: linear-gradient(90deg,
+      transparent var(--left),
+      rgb(0 0 0 / .15) calc(var(--left) + var(--fade) * .2),
+      rgb(0 0 0 / .85) calc(var(--left) + var(--fade) * .8),
+      #000 calc(var(--left) + var(--fade)),
+      #000 calc(100% - var(--right) - min(var(--right) * 3, 25svh)),
+      transparent calc(100% - var(--right)));
+    padding-inline: var(--left) var(--right);
+    -webkit-mask-image: var(--edges);
+    mask-image: var(--edges);
+  }
 }
 @media (min-width: 760px) and (min-aspect-ratio: 6/5) {
   @supports (width: 1cqw) {
@@ -188,7 +214,7 @@ html:has(.hero) { --head: clamp(68px, 5.6vw, 84px); scroll-padding-top: calc(var
   pointer-events: none;
   background:
     linear-gradient(180deg, rgb(16 16 16 / .85), rgb(16 16 16 / .65) calc(var(--head) + var(--sat)), transparent calc(var(--head) + var(--sat) + var(--fade-depth, 7rem))),
-    linear-gradient(0deg, rgb(16 16 16 / .87), rgb(16 16 16 / .54) 26%, transparent 58%);
+    linear-gradient(0deg, rgb(16 16 16 / .87), rgb(16 16 16 / .54) 26%, transparent var(--shade-stop, 58%));
 }
 .hero__title {
   position: relative;
@@ -224,7 +250,7 @@ html:has(.hero) { --head: clamp(68px, 5.6vw, 84px); scroll-padding-top: calc(var
 @media (max-height: 480px) and (orientation: landscape) {
   .page .hero .hero__h { font-size: clamp(38px, 13vh, 56px); }
   .hero__title { padding-bottom: calc(18px + var(--sab)); }
-  .portfolio .hero__fig::after { content: ""; position: absolute; inset: 0; background: linear-gradient(70deg, rgb(16 16 16 / .5), transparent 46%); }
+  :is(.portfolio, .about, .services) .hero { --fade-depth: 2.5rem; }
 }
 
 .page .section-label h2 { display: flex; align-items: center; gap: 18px; font: 700 12px/1.5 var(--font-body); letter-spacing: .15em; text-transform: uppercase; }

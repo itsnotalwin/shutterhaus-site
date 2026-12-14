@@ -102,7 +102,7 @@ Instrument Serif is the display face for page titles, package names, prices and 
 
 Home fills the viewport with one portrait, the navigation and the link to Work. Narrow layouts serve the windblown portrait at a size appropriate to the display, including Alwin’s full 2,065 × 2,400 source on high-density screens. On wide screens it aligns that portrait over the approved plaza composition, with its edges blended into the wider background.
 
-Work opens with a seated photograph from the homepage shoot, then five collection covers with titles below the frames and a full-frame gallery. About pairs the biography with Alwin’s beach photograph. On phones, Work places Landscapes and Families side by side at their natural ratios. Sessions puts prices, shoot specifications, photo counts and enquiry links above the package photographs. Its phone picker shows the price and duration of each choice. Contact places email and WhatsApp in the introduction, above the form on phones.
+Work opens with a seated portrait by the railing, then five collection covers with titles below the frames and a full-frame gallery. About opens with a street portrait and pairs the biography with Alwin’s beach photograph. Work, About and Sessions limit the portrait width relative to the screen height. Extra space on wide screens fades into charcoal to preserve headroom. On phones, Work places Landscapes and Families side by side at their natural ratios. Sessions puts prices, shoot specifications, photo counts and enquiry links above the package photographs. Its phone picker shows the price and duration of each choice. Contact places email and WhatsApp in the introduction, above the form on phones.
 
 ## Elevation & Depth
 
