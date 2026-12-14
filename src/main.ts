@@ -92,7 +92,7 @@ let cleanupPage = () => {};
 let refreshGalleryLayout: (() => void) | null = null;
 
 function syncHeader(): void {
-  const header = document.querySelector<HTMLElement>(".shell--over .site-header, .shell--cover .site-header");
+  const header = document.querySelector<HTMLElement>(".site-header");
   header?.classList.toggle("is-solid", scrollY > 24 || !!header.querySelector(".site-nav.is-open"));
 }
 
@@ -188,6 +188,7 @@ async function paint(): Promise<void> {
     const frame = focused?.matches('.photo-trigger, [role="button"]')
       ? focused.querySelector<HTMLImageElement>('[data-full]')?.dataset.full : undefined;
     const moreFocused = document.activeElement?.matches('.pf-more__toggle');
+    const coverFocused = focused?.matches('.hero__explore');
     // Keep the visitor's package choice and keyboard focus across live photo updates.
     const packageChoice = main.querySelector<HTMLInputElement>('[name="package-view"]:checked')?.id;
     const packageFocus = focused?.matches('[name="package-view"]') ? focused.id : null;
@@ -220,6 +221,7 @@ async function paint(): Promise<void> {
       target?.focus({preventScroll:true});
     }
     if (moreFocused) main.querySelector<HTMLElement>('.pf-more__toggle')?.focus({preventScroll:true});
+    if (coverFocused) main.querySelector<HTMLElement>('.hero__explore')?.focus({preventScroll:true});
     scrollTo(0, position);
   };
   if (r === 'portfolio') {

@@ -84,7 +84,7 @@ components:
 
 **Creative North Star: "Photograph-led editorial"**
 
-Shutterhaus pairs Alwin Newman’s photography with Instrument Serif, quiet type and off-white paper. Home invites visitors into Work through one full-bleed portrait. The inner pages give the images space and keep booking details easy to scan.
+Each of the five main pages opens with a full-screen portrait by Alwin Newman. A two-line Instrument Serif title and one action sit at the lower left. Home leads to Work. On the other pages, a downward arrow points to the content below. Collection links and booking shortcuts go straight to the photographs or enquiry form.
 
 - Alwin’s photographs in black and white
 - Instrument Serif headlines and Montserrat controls
@@ -92,7 +92,7 @@ Shutterhaus pairs Alwin Newman’s photography with Instrument Serif, quiet type
 
 ## Colors
 
-Off-white paper is the surface for Work, About, Sessions and Contact. Use charcoal for the Work booking panel and the contact details, and pale grey for the featured session and enquiry form. Home uses off-white type over the photograph, with a fade behind the navigation and action for contrast.
+Off-white paper is the surface for Work, About, Sessions and Contact. Use charcoal for the Work booking panel and the contact details, and pale grey for the featured session and enquiry form. Use off-white type over the opening photographs, with a fade behind the navigation and action for contrast.
 
 ## Typography
 
@@ -114,7 +114,7 @@ Photographs have square edges. Controls have a 4 px radius. Portrait and session
 
 ## Components
 
-- **Navigation** places a white wordmark and outlined booking action over Home. Inner pages use charcoal on off-white paper. The compact header opens a keyboard-accessible drawer.
+- **Navigation** places a white wordmark and outlined booking action over each portrait. As visitors scroll, the header switches to charcoal on off-white paper. The compact header opens a keyboard-accessible drawer.
 - **Buttons** use a compact silhouette with sentence-case Montserrat labels and a visible outline on keyboard focus.
 - **Icons** use rounded, single-weight strokes alongside text labels. Button arrows and gallery chevrons respond to interaction, and new photographs settle in briefly inside the viewer. Reduced-motion preferences make these changes immediate.
 - **Fields** have visible labels above the input, a thin grey border and a stronger ink border for invalid values.

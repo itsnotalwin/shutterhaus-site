@@ -1,4 +1,47 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+async function followCover(page: Page, hash: string) {
+  const action = page.locator('.hero__explore');
+  await expect(action).toHaveAttribute('href', new RegExp(hash + '$'));
+  await action.click();
+  await expect(page).toHaveURL(url => url.hash === hash);
+  const section = page.locator(hash);
+  await expect(section).toBeInViewport();
+  await expect.poll(() => section.evaluate(el => {
+    const header = document.querySelector('.site-header')!.getBoundingClientRect();
+    return el.getBoundingClientRect().top - header.bottom;
+  }), {message: hash + ' clears the navigation'}).toBeGreaterThanOrEqual(-1);
+}
+
+for (const javaScriptEnabled of [true, false]) {
+  test.describe(javaScriptEnabled ? 'Desktop' : 'Without JavaScript', () => {
+    test.use({javaScriptEnabled, viewport:{width:1440, height:900}});
+    test('each cover opens its section below the navigation', async ({page}) => {
+      const header = page.locator('.site-header');
+      for (const [route, hash] of Object.entries({
+        portfolio:'#collections', services:'#packages', about:'#story', contact:'#enquiry',
+      })) {
+        await page.goto('/' + route + '.html');
+        await expect(header).not.toHaveClass(/\bis-solid\b/);
+        await followCover(page, hash);
+        if (javaScriptEnabled) {
+          await expect(header).toHaveClass(/\bis-solid\b/);
+          await expect(header).toBeInViewport({ratio:1});
+        }
+      }
+    });
+  });
+}
+
+test('the booking shortcut leads straight to the form while Contact opens its cover', async ({page}) => {
+  await page.goto('/');
+  await page.locator('.header-book').click();
+  await expect(page).toHaveURL(/contact\.html#enquiry$/);
+  await expect(page.getByLabel('Name', {exact:true})).toBeInViewport({ratio:1});
+  await page.locator('.site-nav').getByRole('link', {name:'Contact'}).click();
+  await expect(page).toHaveURL(/contact\.html$/);
+  await expect(page.locator('.hero__explore')).toBeInViewport({ratio:1});
+});
 
 for (const width of [320, 390, 768, 1000]) {
   test(`drawer traps focus, closes with Escape and scrim, releases desktop at ${width}`, async ({ page }) => {
@@ -60,7 +103,9 @@ test('package selection, draft recovery and rotation retain an enquiry', async (
   const social=page.locator('.pkg').filter({has:page.getByRole('heading',{name:'Social',exact:true})});
   await expect(social.locator('.pkg__price')).toHaveText('R3,500');
   await social.getByRole('link',{name:'Enquire about Social'}).click();
+  await expect(page).toHaveURL(/contact\.html\?package=Social#enquiry$/);
   await expect(page.locator('#cform-kind')).toHaveValue('Social');
+  await expect(page.locator('#cform-kind')).toBeInViewport({ratio:1});
   await page.getByLabel('Name',{exact:true}).fill('Review visitor');
   await page.getByLabel('Email',{exact:true}).fill('review@example.com');
   await page.getByLabel('Message',{exact:true}).fill('Please help me plan a portrait session.');
@@ -153,6 +198,8 @@ for(const route of ['/#/contact','/#/portfolio']) {
   await expect(page.locator('main')).toBeFocused();
   await expect(page.locator('h1')).toHaveText(title!);
   expect(new URL(page.url()).hash).toBe(route.slice(1));
+  await followCover(page, route === '/#/contact' ? '#enquiry' : '#collections');
+  await expect(page.locator('h1')).toHaveText(title!);
  });
 }
 
@@ -206,6 +253,7 @@ test('a failed photo can be skipped and retried from the keyboard', async ({page
 test('phone visitors can compare prices, enquire, reach direct contact and find every collection', async ({page}) => {
   await page.setViewportSize({width:390,height:844});
   await page.goto('/services.html');
+  await followCover(page, '#packages');
   for (const tier of ['Starter','Essential','Signature','Social']) {
     const choice = page.getByRole('radio', {name:new RegExp(tier + '.*R')});
     await choice.check();
@@ -214,10 +262,12 @@ test('phone visitors can compare prices, enquire, reach direct contact and find 
     await expect(selected.getByRole('link',{name:'Enquire about ' + tier})).toBeInViewport({ratio:1});
   }
   await page.goto('/contact.html');
+  await followCover(page, '#enquiry');
   for (const name of ['alwin@shutterhausvisuals.co.za','WhatsApp']) {
     await expect(page.locator('.contact__channels').getByRole('link',{name})).toBeInViewport({ratio:1});
   }
   await page.goto('/portfolio.html');
+  await followCover(page, '#collections');
   await expect(page.getByRole('link', {name:'Families',exact:true})).toBeInViewport({ratio:1});
   const more = page.locator('summary').filter({hasText:'Show 20 more photographs'});
   await more.click();

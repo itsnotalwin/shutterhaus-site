@@ -263,10 +263,12 @@ try {
         await page.locator('.site-nav a[href="./services.html"]').click();
         await page.waitForURL('**/services.html'); await settle(page);
         const servicesReached = await page.locator('.services').isVisible();
+        await page.locator('.hero__explore').click();
+        await page.waitForURL('**/services.html#packages');
         const socialChoice = page.locator('[name="package-view"][value="Social"]');
         if (await socialChoice.isVisible()) await socialChoice.check();
         await page.locator('.pkg[data-package="Social"] a.cta').click();
-        await page.waitForURL('**/contact.html?package=Social'); await settle(page);
+        await page.waitForURL('**/contact.html?package=Social#enquiry'); await settle(page);
         const selectedPackage = await page.locator('#cform-kind').inputValue();
         assert.ok(servicesReached, 'Sessions must be visible after choosing it in the menu');
         assert.equal(selectedPackage, 'Social', 'Contact must preselect the Social session');

@@ -155,15 +155,13 @@ export const SITE: SiteConfig = {
   about: {
     eyebrow: "About me",
     heading: "Alwin Newman.",
-    /** paragraphs, in order, on the left column beside the portrait */
+    /** Biography paired with the uncropped beach photograph. */
     body: [
       "I'm Alwin, a photographer based in Kempton Park. I shoot portraits, couples, families and social content on location.",
       "I'll help you choose a location and clothing, and guide you through the shoot. You don't need to know how to pose.",
       "Sessions are available in the mornings and on weekends, by appointment.",
     ],
     cta: "Enquire about a session",
-    // A man walking a beach with a metal detector, black and white. Ratio 4:5
-    // (portrait) -- and nothing may crop it hard, see the About figure note.
     photo: "55-metal-detector.jpg",
   },
   /**
@@ -184,7 +182,7 @@ export const SITE: SiteConfig = {
   ],
   // Backlit, windblown outdoor portrait. The face reads in both hero formats.
   heroPhoto: "22-img-0239.jpg",
-  services: { eyebrow: "Photography", heading: "Sessions & pricing.", cta: "View packages", photo: "22-img-0239.jpg" },
+  services: { eyebrow: "Photography", heading: "Sessions & pricing.", cta: "View packages", photo: "46-img-0119.jpg" },
 };
 
 /** Fonts loaded in index.html. Change these to re-skin the type. */

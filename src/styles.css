@@ -123,22 +123,9 @@ img { display: block; max-width: 100%; }
   height: calc(var(--head) + var(--sat));
   padding: var(--sat) var(--pad) 0;
   gap: 20px;
-  /* Opaque by default, because on every route except home it sits over plain
-     white content and a transparent bar would let photographs run under the
-     wordmark. The home route is the exception and says so below. */
+  /* Full-screen openings override this background in public.css. */
   background: var(--paper);
 }
-
-/* NOTE: the home route's transparent-over-hero header lives in public.css
-   (`.shell--over .site-header`), which sets position:absolute plus a measured
-   scrim gradient. It was previously ineffective on a PHONE: styles.css sets
-   `position: sticky` on .site-header and that wins on equal specificity only if
-   it comes later in the cascade — styles.css is imported after public.css, so
-   sticky was beating absolute and the header stayed in flow. Hence the 92px
-   opaque band Alwin called "the grey bar at the top of mobile view".
-
-   The fix belongs in public.css where the rule lives, not here. */
-
 
 /* Logo lockup: small word inline, big word wrapping onto a second line. */
 .logo {
@@ -314,56 +301,6 @@ img { display: block; max-width: 100%; }
 
 /* --------------------------------------------------------- contact */
 
-.contact {
-  display: grid;
-  /* Stacks: heading, blurb and form, then the direct-contact details below.
-     The form and the ways to reach him are one thought on a phone and belong in
-     one column. Alwin asked for this page to carry no image, so the second
-     column that once held a photograph is gone and the page has nothing in it. */
-  grid-template-columns: minmax(0, 1fr);
-  gap: 40px;
-  padding: 40px 0 80px;
-  max-width: 720px;
-}
-
-/* From 1100px the two sit side by side. This page was leaving 41% of a 1440px
-   screen and 56% of a 1920px screen empty on its right edge -- measured -- while
-   every other route fills 98.6-100% of the viewport. It is also the page that
-   converts, so the space is worth using.
-
-   The form column is capped rather than allowed to stretch: a 900px-wide text
-   input is worse to complete than a 620px one. Dead space drops from 41% to
-   roughly a fifth instead of being "fixed" by making the form unusable.
-   Flush-left, consistent with every other block on the site. */
-@media (min-width: 1100px) {
-  /* The grid belongs on `.contact__col`, NOT on `.contact`. `.contact` is the
-     <section> and its only child is `.contact__col`, so putting two tracks on
-     the section left the second one empty and the details dropped back below
-     the form — which is exactly what the first attempt did, and why the
-     measured dead space went down while the screenshot still looked half-empty.
-     Measure and LOOK; the two disagreed. */
-  .contact { max-width: none; }
-  .contact__col {
-    display: grid;
-    grid-template-columns: minmax(0, 620px) minmax(260px, 340px);
-    gap: 72px;
-    align-items: start;
-  }
-  .contact__aside { padding-top: 4px; }
-}
-
-
-
-
-.contact__h {
-  font-family: var(--font-display);
-  font-size: 40px;
-  letter-spacing: -0.03em;
-  text-transform: uppercase;
-  margin: 0 0 18px;
-  line-height: 0.9;
-}
-.contact__p { font-size: 14px; line-height: 1.6; color: var(--dim); max-width: 42ch; }
 .contact__list { list-style: none; margin: 30px 0 0; padding: 0; font-size: 14px; }
 /* Each item is an icon plus a label, side by side. Without `display:flex` the
    <svg> and the <span> stack as blocks, and because the svg has no intrinsic
@@ -1065,7 +1002,6 @@ code {
 /* ------------------------------------------------------ responsive */
 
 @media (max-width: 900px) {
-  .contact { grid-template-columns: 1fr; gap: 36px; }
   .pricing__grid { grid-template-columns: 1fr 1fr; }
 }
 
@@ -1101,7 +1037,6 @@ code {
   .site-social { grid-area: social; }
   .logo-lg { font-size: 21px; }
   .logo-sm { font-size: 10px; }
-  .contact__h { font-size: 30px; }
   .pricing__h { font-size: 30px; }
   .pricing__grid { grid-template-columns: 1fr; }
   .tier__price { font-size: 30px; }

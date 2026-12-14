@@ -11,12 +11,22 @@ for(const width of [320,390,430,768,1024,1440,1920]) {
    await page.goto(route==='home'?'/':`/${route}.html`);
    await expect(page.locator('h1')).toHaveCount(1);
    await page.evaluate(()=>document.fonts.ready);
+   const portrait = page.locator('.hero__fig img');
+   await expect(portrait).toHaveAttribute('loading', 'eager');
+   await expect(portrait).toHaveAttribute('fetchpriority', 'high');
    await page.evaluate(async()=>{document.querySelectorAll('img').forEach(i=>i.loading='eager');await Promise.all([...document.images].filter(i=>!i.closest('.lb')).map(i=>i.decode()));});
    // Let the intentional image reveal finish before comparing pixels.
    await page.waitForTimeout(300);
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${route} overflow`).toBe(true);
+   await expect(portrait).toHaveCSS('object-fit', 'cover');
+   await expect(page.locator('.hero h1')).toBeInViewport({ratio:1});
+   await expect(page.locator('.hero__explore')).toBeInViewport({ratio:1});
+   const edges = await portrait.evaluate(image => {
+    const {left, top, right, bottom} = image.getBoundingClientRect();
+    return [left, top, innerWidth - right, innerHeight - bottom];
+   });
+   expect(edges.every(edge => Math.abs(edge) <= 1), `${route} cover gaps: ${edges}`).toBe(true);
    if (route === 'home') {
-    const portrait = page.locator('.hero__fig img');
     const wide = await page.evaluate(() => matchMedia('(min-width: 760px) and (min-aspect-ratio: 6/5)').matches);
     const file = wide ? '22-img-0239-home-landscape.webp' : `22-img-0239-${width<760?800:1200}w.webp`;
     await expect(portrait).toHaveJSProperty('currentSrc', new URL('gallery/' + file, page.url()).href);
@@ -25,7 +35,8 @@ for(const width of [320,390,430,768,1024,1440,1920]) {
     const detail = await page.locator('.hero__fig').evaluate(el => getComputedStyle(el, '::after').backgroundImage);
     if (wide) expect(detail).toContain('22-img-0239.jpg');
    }
-   const images=await page.locator('main img').evaluateAll(images=>images.filter((el:HTMLImageElement)=>!el.closest('[aria-hidden=true]')).map((el:HTMLImageElement)=>({ok:el.naturalWidth>0,alt:el.alt})));
+   const images=await page.locator('main img').evaluateAll(images=>(images as HTMLImageElement[])
+     .filter(el=>!el.closest('[aria-hidden=true]')).map(el=>({ok:el.naturalWidth>0,alt:el.alt})));
    expect(images.every(i=>i.ok&&i.alt.length>0),`${route} media/alt`).toBe(true);
    const monochrome = await page.locator('main picture img').evaluateAll(photos => photos.every(photo =>
      getComputedStyle(photo).filter === 'grayscale(1)' && getComputedStyle(photo.closest('picture')!).filter === 'none'));
@@ -49,11 +60,19 @@ for(const width of [320,390,430,768,1024,1440,1920]) {
 test.describe('high-density portrait cover', () => {
  test.use({viewport:{width:390,height:844},deviceScaleFactor:3});
  test('uses the original when the display can show its detail', async ({page}) => {
-  await page.goto('/');
-  const portrait = page.locator('.hero__fig img');
-  await expect(portrait).toHaveJSProperty('currentSrc', new URL('gallery/22-img-0239.jpg', page.url()).href);
-  await expect(portrait).toHaveJSProperty('naturalWidth', 2065);
-  await expect(portrait).toHaveJSProperty('naturalHeight', 2400);
+  for (const [path, file, width, height] of [
+   ['/', '22-img-0239.jpg', 2065, 2400],
+   ['/portfolio.html', '27-img-0297.jpg', 2400, 1866],
+   ['/about.html', '33-img-0426.jpg', 2092, 2400],
+   ['/services.html', '46-img-0119.jpg', 1920, 2400],
+   ['/contact.html', '35-img-0482.jpg', 1920, 2400],
+  ] as const) {
+   await page.goto(path);
+   const portrait = page.locator('.hero__fig img');
+   await expect(portrait).toHaveJSProperty('currentSrc', new URL('gallery/' + file, page.url()).href);
+   await expect(portrait).toHaveJSProperty('naturalWidth', width);
+   await expect(portrait).toHaveJSProperty('naturalHeight', height);
+  }
  });
 });
 
@@ -63,8 +82,10 @@ test('real pinned sources, gallery order and package facts survive',async({page}
  await expect(page.locator('main img')).toHaveCount(1);
  await expect(page.locator('footer')).toHaveCount(0);
  await page.goto('/about.html');
+ await expect(page.locator('.hero__fig img')).toHaveAttribute('src',/33-img-0426/);
  await expect(page.locator('.about__fig img')).toHaveAttribute('src',/55-metal-detector/);
  await page.goto('/portfolio.html');
+ await expect(page.locator('.hero__fig img')).toHaveAttribute('src',/27-img-0297/);
  await expect(page.locator('.pf-cell')).toHaveCount(30);
  await page.setViewportSize({width:1440,height:1000});await page.reload();
  const expected=JSON.parse(readFileSync('tests/fixtures/portfolio-order.json','utf8'));
@@ -97,8 +118,10 @@ test('the Home action leads to Work and collection links open real Shutterhaus w
  await expect(page).toHaveURL(/portfolio\.html$/);
  for (const label of ['Portraits','On location','Social content','Landscapes','Families']) {
   await page.goto('/portfolio.html');
+  await page.locator('.hero__explore').click();
   await page.locator('.work-tile').filter({hasText:label}).click();
   await expect(page.locator('h1')).toHaveText(label + '.');
+  await expect(page.locator('.hero')).toHaveCount(0);
   const photo = page.locator('.pf-cell').first();
   await expect(photo).toBeVisible();
   await expect(photo.locator('img')).toHaveAttribute('src',/gallery/);
@@ -153,7 +176,7 @@ test('collection covers preserve the pictured faces on phones and wide screens',
   for (const route of ['/portfolio.html']) {
    await page.goto(route);
    const tiles = page.locator('.work-tile');
-   await tiles.locator('img').evaluateAll(images => Promise.all(images.map(img => { img.loading = 'eager'; return img.decode(); })));
+   await tiles.locator('img').evaluateAll(images => Promise.all((images as HTMLImageElement[]).map(img => { img.loading = 'eager'; return img.decode(); })));
    const visibleFaces = await tiles.evaluateAll((elements, bounds) => elements.map(el => {
     const id = el.getAttribute('data-cover') || el.getAttribute('data-collection')!;
     const image = el.querySelector('img')!;

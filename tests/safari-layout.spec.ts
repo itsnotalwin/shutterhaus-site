@@ -48,13 +48,13 @@ for (const viewport of viewports) {
         await page.goto(route==='home'?'/':`/${route}.html`);
         await page.evaluate(()=>document.fonts.ready);
         await expect(page.locator('h1')).toBeVisible();
-        if (route==='home') {
+        if (!baseline || route==='home') {
           const photograph = page.locator('.hero__fig img');
           await photograph.evaluate((image:HTMLImageElement) => image.decode());
           for (const size of [viewport, {width:viewport.width,height:Math.max(320, viewport.height-180)}, {width:viewport.height,height:viewport.width}, viewport]) {
             await page.setViewportSize(size);
-            await expect(page.getByRole('link', {name:'Explore the series'})).toBeInViewport();
-            await frames('Home portrait','.hero__fig',true);
+            await expect(page.locator('.hero__explore')).toBeInViewport({ratio:1});
+            await frames(`${route} cover at ${size.width}×${size.height}`,'.hero__fig',true);
           }
         }
         if (route==='services') {
@@ -179,6 +179,17 @@ test('393px and 844px safe areas keep menu controls whole and page backgrounds c
         for(const [name,value] of Object.entries(insets))document.documentElement.style.setProperty(name,value);
         await document.fonts.ready;
       },viewport.width<760);
+      const unsafe = await page.locator('.hero h1, .hero__explore').evaluateAll(controls => {
+        const css = getComputedStyle(document.documentElement);
+        const inset = (name:string) => parseFloat(css.getPropertyValue(name));
+        const header = document.querySelector('.site-header')!.getBoundingClientRect();
+        return controls.filter(control => {
+          const rect = control.getBoundingClientRect();
+          return rect.top < header.bottom || rect.bottom > innerHeight - inset('--sab') ||
+            rect.left < inset('--sal') || rect.right > innerWidth - inset('--sar');
+        }).map(control => control.textContent);
+      });
+      expect(unsafe, `${route} cover text and action stay inside the safe area`).toEqual([]);
       await page.evaluate(()=>scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}));
       const geometry=await page.evaluate(()=>({
         rootBottom:getComputedStyle(document.documentElement).paddingBottom,

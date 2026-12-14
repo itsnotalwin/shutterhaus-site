@@ -119,8 +119,10 @@ HEAD = """<!doctype html>
   <body>
     <div id="app" data-route="{route}">{body}</div>
     <noscript>
-      <style>.burger {{ display:none!important }} .site-nav {{ position:static!important; visibility:visible!important; opacity:1!important; transform:none!important; width:auto!important; display:flex!important; flex-direction:row!important; flex-wrap:wrap; align-items:center; gap:14px!important; height:auto!important; padding:0!important; background:var(--paper)!important }} .site-nav {{ flex-basis:100%; }} .site-nav a {{ color:var(--ink)!important; width:auto!important; padding:12px 0!important; border:0!important; font-size:11px!important; min-height:44px; }} .site-header {{ display:flex!important; flex-wrap:wrap; height:auto!important; gap:16px!important; position:relative!important; background:var(--paper)!important; color:var(--ink)!important }} .site-header .logo,.site-header .site-social {{ color:var(--ink)!important }} .site-header .logo {{ order:0; }} .site-header .site-social {{ order:1; margin-left:auto; }} .site-header .site-nav {{ order:2; }} .shell--over .site-header {{ margin-bottom:0!important }} .main {{ padding-top:0!important }} .pf-rows {{ display:block; column-count:3; column-gap:var(--gut); }} .pf-col {{ display:contents; }} .pf-cell {{ break-inside:avoid; margin-bottom:var(--gut); }} @media(max-width:760px) {{ .pf-rows {{ column-count:2; }} }}</style>
-{home_noscript}    </noscript>
+      <style>.burger {{ display:none!important }} .site-nav {{ position:static!important; visibility:visible!important; opacity:1!important; transform:none!important; width:auto!important; display:flex!important; flex-direction:row!important; flex-wrap:wrap; align-items:center; gap:14px!important; height:auto!important; padding:0!important; background:var(--paper)!important }} .site-nav {{ flex-basis:100%; }} .site-nav a {{ color:var(--ink)!important; width:auto!important; padding:12px 0!important; border:0!important; font-size:11px!important; min-height:44px; }} .site-header {{ display:flex!important; flex-wrap:wrap; height:auto!important; gap:16px!important; position:relative!important; background:var(--paper)!important; color:var(--ink)!important }} .site-header .logo,.site-header .site-social {{ color:var(--ink)!important }} .site-header .logo {{ order:0; }} .site-header .site-social {{ order:1; margin-left:auto; }} .site-header .site-nav {{ order:2; }} .site-header {{ margin-bottom:0!important }} .main {{ padding-top:0!important }} .pf-rows {{ display:block; column-count:3; column-gap:var(--gut); }} .pf-col {{ display:contents; }} .pf-cell {{ break-inside:avoid; margin-bottom:var(--gut); }} @media(max-width:760px) {{ .pf-rows {{ column-count:2; }} }}</style>
+      <style>.site-header .logo img {{ filter:none!important }} .site-header a:focus-visible {{ outline-color:var(--ink)!important }}
+      .site-header .header-book {{ color:var(--ink)!important; border-color:var(--ink)!important }} .hero__title {{ padding-top:24px }}</style>
+    </noscript>
     <script type="module" src="./src/main.ts"></script>
   </body>
 </html>
@@ -292,11 +294,6 @@ for rid, filename, title, description in ROUTES:
     ld = json_ld(filename, title, description).replace("</", "<\\/")
     html = HEAD.format(
         route=rid,
-        home_noscript=(
-            '      <style>.shell--home .logo img{filter:none}.shell--home .site-header a:focus-visible{outline-color:var(--ink)}'
-            '.shell--home .header-book{color:var(--ink);border-color:var(--ink)}.hero__title{padding-top:24px}</style>\n'
-            if rid == "home" else ""
-        ),
         body=bodies[rid],
         title=esc(title),
         description=esc(description),

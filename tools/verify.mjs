@@ -281,10 +281,8 @@ check("data-n is a contiguous 1..30 run", grid.nSeq, String(grid.nSeq));
 // SILENTLY into unchanged markup if that function's wording moves — so the
 // assertions below are what actually notice.
 check("portfolio ends with the band", grid.band);
-// `pageHref` emits the REAL document since the per-page split (414812d), so the
-// band CTA is "./contact.html" and not the old "#/contact" hash. Assert it still
-// lands on the contact document either way, so a regression to a dead hash fails.
-check("band CTA goes to contact", /(^|\/)contact(\.html)?$/.test(grid.bandCta ?? ""), String(grid.bandCta));
+// Booking actions skip the contact cover and land directly on the form.
+check("band CTA goes to enquiry", grid.bandCta === "./contact.html#enquiry", String(grid.bandCta));
 check("band carries contact links", grid.bandLinks >= 2, String(grid.bandLinks));
 
 // No two frames from the same shoot may be adjacent on the wall. Read from the
@@ -537,13 +535,9 @@ const printsGone = (() => {
 })();
 check("no prints or albums promised anywhere", printsGone);
 
-// Each enquiry link carries the tier it belongs to, so the contact form can
-// preselect it. The regex allows the optional `?package=<name>` query rather
-// than pinning the exact string: the NAME is what matters, and asserting one
-// literal would fail every time a tier is renamed, which trains the gate to be
-// ignored.
-check("every package links to contact with its name",
-  pr.ctas.length > 0 && pr.ctas.every(h => /contact\.html(\?package=.+)?$/.test(h)),
+check("every package links directly to its enquiry form",
+  pr.ctas.length === pr.tiers && pr.ctas.every((href, i) =>
+    href === `./contact.html?package=${encodeURIComponent(pr.names[i])}#enquiry`),
   pr.ctas.join(","));
 // The editorial package cards carry no fill — they sit on the white page
 // separated by whitespace, not by a card background. The old check asserted
@@ -622,7 +616,7 @@ for (const width of reviewWidths) {
     check(`review ${route} ${width}: local fonts loaded`, state.fontsLoaded);
     check(`review ${route} ${width}: booking band fits`, state.bandFits);
     if (route === 'services') {
-      check(`review services ${width}: closing enquiry goes to contact`, await evaluate(`!!document.querySelector('.services a[href="./contact.html"]')`), state.bandHref);
+      check(`review services ${width}: closing enquiry goes to contact`, await evaluate(`!!document.querySelector('.services a[href="./contact.html#enquiry"]')`), state.bandHref);
       if (width === 1440) check('desktop package prices align', Math.max(...state.priceTops) - Math.min(...state.priceTops) <= 1);
       const framing = await evaluate(`(() => [...document.querySelectorAll('.pkg__fig')].map(fig => {
         const image = fig.querySelector('img'), r = fig.getBoundingClientRect();
@@ -639,7 +633,7 @@ for (const width of reviewWidths) {
         check(`review services ${width}: selected package photograph loads`, await evaluate(`!!document.querySelector('.pkg[data-package=Essential] img')?.naturalWidth`));
         for (const name of ['Starter', 'Essential', 'Signature', 'Social']) {
           await evaluate(`document.querySelector('#package-${name.toLowerCase()}').click()`);
-          check(`review services ${width}: ${name} selection and enquiry`, await evaluate(`(() => { const visible = [...document.querySelectorAll('.pkg')].filter(p => p.getBoundingClientRect().height > 0); return visible.length === 1 && visible[0].dataset.package === '${name}' && visible[0].querySelector('.cta').getAttribute('href') === './contact.html?package=${name}'; })()`));
+          check(`review services ${width}: ${name} selection and enquiry`, await evaluate(`(() => { const visible = [...document.querySelectorAll('.pkg')].filter(p => p.getBoundingClientRect().height > 0); return visible.length === 1 && visible[0].dataset.package === '${name}' && visible[0].querySelector('.cta').getAttribute('href') === './contact.html?package=${name}#enquiry'; })()`));
         }
         await evaluate(`document.querySelector('#package-essential').click()`);
       }

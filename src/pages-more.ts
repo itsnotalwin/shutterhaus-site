@@ -2,43 +2,27 @@ import { formatPrice } from "./pricing";
 import { SITE } from "./config";
 import { escapeHtml, icon } from "./layout";
 import { DEMO_PHOTOS } from "./demo";
-import { pictureFor, bestDerivative } from "./pages";
+import { editorialFigure, pageHero, pictureFor, bestDerivative } from "./pages";
 import type { Photo } from "./types";
 import type { PricingTier } from "./config";
 
-/**
- * The about route: prose on the left, a tall portrait on the right, exactly
- * the reference's two-column split. The portrait is the photographer's own
- * frame if one is marked as such, otherwise the first gallery image — a
- * missing image would collapse the column and reflow the whole page.
- */
+function coverPhoto(photos: Photo[], filename: string): Photo | undefined {
+  const source = photos.length ? photos : DEMO_PHOTOS;
+  return source.find(p => p.filename === filename && p.visible) ?? source.find(p => p.visible);
+}
+
 export function aboutPage(photos: Photo[]): string {
   const a = SITE.about;
-  // Keep the photographer’s own beach frame beside his biography.
-  const shot = photos.find((p) => p.filename === a.photo)
-    ?? DEMO_PHOTOS.find((p) => p.filename === a.photo);
-
-  const fig = shot
-    ? `<figure class="about__fig">
-         <picture>${pictureFor(shot.url, "(max-width: 500px) 90vw, (max-width: 759px) 460px, (max-width: 1536px) 48vw, 640px", shot.width)}
-           <img src="${escapeHtml(bestDerivative(shot.url, "jpg", shot.width))}" alt="${escapeHtml(shot.alt || shot.filename || "")}"
-                loading="eager" decoding="async"
-                style="aspect-ratio:${shot.width ?? 1200}/${shot.height ?? 1600}" />
-         </picture>
-       </figure>`
-    : `<div class="about__fig about__fig--none" aria-hidden="true"></div>`;
-
+  const beach = photos.find(photo => photo.filename === a.photo) ?? DEMO_PHOTOS.find(photo => photo.filename === a.photo);
   return `<section class="page about">
-    <div class="about-intro">
-      <header class="about-heading">
-        <h1 class="about__h">Behind<br> the lens.</h1>
-        <p class="about-byline">Alwin Newman · Photographer</p>
-      </header>
-      <div class="about-portrait">${fig}</div>
+    ${pageHero(coverPhoto(photos, "33-img-0426.jpg"), ["Behind", "the lens."], "./about.html#story", "Meet Alwin")}
+    <div class="page-content about-intro" id="story" tabindex="-1">
       <div class="about-story__copy">
+        <h2>${escapeHtml(a.heading)}</h2>
         <div class="prose about__prose">${a.body.map(para => `<p>${escapeHtml(para)}</p>`).join("")}</div>
-        <a class="cta" href="./contact.html">${escapeHtml(a.cta)} ${icon("arrow-right", 18)}</a>
+        <a class="cta" href="./contact.html#enquiry">${escapeHtml(a.cta)} ${icon("arrow-right", 18)}</a>
       </div>
+      ${editorialFigure(beach, "about__fig", false, "(max-width: 759px) 90vw, (max-width: 1100px) 40vw, 440px")}
     </div>
   </section>`;
 }
@@ -68,7 +52,7 @@ export function servicesPage(photos: Photo[] = []): string {
     <div class="pkg__summary"><p class="pkg__spec">${escapeHtml(t.spec)}</p>
       <span class="pkg__quantity">${t.editedPhotos} edited photos</span>
       ${t.popular ? '<span class="pkg__flag">Most popular</span>' : ""}</div>
-    <a class="cta cta--line" href="./contact.html?package=${encodeURIComponent(t.name)}">Enquire about ${escapeHtml(t.name)} ${icon("arrow-right", 18)}</a>
+    <a class="cta cta--line" href="./contact.html?package=${encodeURIComponent(t.name)}#enquiry">Enquire about ${escapeHtml(t.name)} ${icon("arrow-right", 18)}</a>
     ${ph ? `<figure class="pkg__fig" style="--focal:${escapeHtml(t.focal ?? "50% 28%")}"><picture>${pictureFor(ph.url, sizes, ph.width)}
         <img src="${escapeHtml(bestDerivative(ph.url, "jpg", ph.width))}" alt="${escapeHtml(ph.alt || ph.filename || "")}"
              loading="lazy" decoding="async" /></picture></figure>` : ""}
@@ -80,36 +64,39 @@ export function servicesPage(photos: Photo[] = []): string {
   };
 
   return `<section class="page services">
-    <header class="shead">
-      <h1 class="shead__h">Book a session.</h1>
-      <p class="shead__p">${escapeHtml(p.intro)}</p>
-    </header>
-    <div class="section-label"><h2>Choose your session</h2><span>ZAR</span></div>
-    <fieldset class="package-picker"><legend>Choose your session</legend>${p.tiers.map(t => `<label><input type="radio" name="package-view" id="package-${escapeHtml(t.name.toLowerCase())}" value="${escapeHtml(t.name)}"${t.popular ? ' checked' : ''} /><span class="package-picker__choice"><span>${escapeHtml(t.name)}</span><span class="package-picker__price">${escapeHtml(formatPrice(t.price))} · ${escapeHtml(t.spec.split(" · ")[0])}</span></span></label>`).join("")}</fieldset>
-    <div class="pkgrow">${p.tiers.map(card).join("")}</div>
+    ${pageHero(coverPhoto(photos, SITE.services.photo), ["Book a", "session."], "./services.html#packages", SITE.services.cta)}
+    <div class="page-content" id="packages" tabindex="-1">
+      <header class="shead">
+        <h2>Choose your session</h2>
+        <p class="shead__p">${escapeHtml(p.intro)}</p>
+      </header>
+      <div class="section-label"><h2>${escapeHtml(p.heading)}</h2><span>ZAR</span></div>
+      <fieldset class="package-picker"><legend>Choose your session</legend>${p.tiers.map(t => `<label><input type="radio" name="package-view" id="package-${escapeHtml(t.name.toLowerCase())}" value="${escapeHtml(t.name)}"${t.popular ? ' checked' : ''} /><span class="package-picker__choice"><span>${escapeHtml(t.name)}</span><span class="package-picker__price">${escapeHtml(formatPrice(t.price))} · ${escapeHtml(t.spec.split(" · ")[0])}</span></span></label>`).join("")}</fieldset>
+      <div class="pkgrow">${p.tiers.map(card).join("")}</div>
 
-    <section class="invest">
-      <h2 class="invest__h">Booking deposit</h2>
-      <div><p class="invest__p">${escapeHtml(p.depositNote)}</p><a class="cta cta--line" href="./contact.html">Ask about a session ${icon("arrow-right", 18)}</a></div>
-    </section>
+      <section class="invest">
+        <h2 class="invest__h">Booking deposit</h2>
+        <div><p class="invest__p">${escapeHtml(p.depositNote)}</p><a class="cta cta--line" href="./contact.html#enquiry">Ask about a session ${icon("arrow-right", 18)}</a></div>
+      </section>
 
-    <div class="sterms">
-      <h2 class="sterms__h">${escapeHtml(p.addonsTitle)}</h2>
-      <ul class="addons">
-        ${p.addons
-          .map(
-            (a) =>
-              `<li><span>${escapeHtml(a.label)}</span><span class="addons__p">${escapeHtml(a.price)}</span></li>`,
-          )
-          .join("")}
-      </ul>
-    </div>
+      <div class="sterms">
+        <h2 class="sterms__h">${escapeHtml(p.addonsTitle)}</h2>
+        <ul class="addons">
+          ${p.addons
+            .map(
+              (a) =>
+                `<li><span>${escapeHtml(a.label)}</span><span class="addons__p">${escapeHtml(a.price)}</span></li>`,
+            )
+            .join("")}
+        </ul>
+      </div>
 
-    <div class="sterms sterms--terms">
-      <h2 class="sterms__h">Booking terms</h2>
-      <ul class="terms">
-        ${p.terms.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}
-      </ul>
+      <div class="sterms sterms--terms">
+        <h2 class="sterms__h">Booking terms</h2>
+        <ul class="terms">
+          ${p.terms.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}
+        </ul>
+      </div>
     </div>
   </section>`;
 }
@@ -143,15 +130,16 @@ const HONEYPOT_FIELD =
   `<label class="hp" aria-hidden="true">Leave this field empty` +
   `<input name="_website" type="text" tabindex="-1" autocomplete="off" /></label>`;
 
-export function contactPage(_photos: Photo[] = []): string {
+export function contactPage(photos: Photo[] = []): string {
   const c = SITE.contact;
   const pricing = SITE.pricing;
   const wa = SITE.social.find((x) => x.id === "whatsapp")?.url ?? "";
 
   return `<section class="page contact">
-    <div class="contact__col">
+    ${pageHero(coverPhoto(photos, "35-img-0482.jpg"), ["Let’s work", "together."], "./contact.html#enquiry", "Get in touch")}
+    <div class="page-content contact__col" id="enquiry" tabindex="-1">
       <div class="contact__main">
-        <h1 class="contact__h">Let’s work<br> together.</h1>
+        <h2 class="contact__h">Enquiries</h2>
         <p class="contact__p">Tell me what you have in mind and which dates suit you. I’ll check availability with you. Your booking deposit secures the date.</p>
         <div class="contact__channels">
           <a href="mailto:${escapeHtml(c.email)}">${icon("mail",18)}<span>${escapeHtml(c.email).replace("@", "@<wbr>")}</span></a>

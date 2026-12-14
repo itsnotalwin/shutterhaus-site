@@ -575,38 +575,38 @@ export function portfolioPage(photos: Photo[], expanded = false, collection: str
     );
   }
 
-  const workLead = activeEdit ? undefined : photos.find(photo => photo.visible && photo.filename === "27-img-0297.jpg");
-  const covers = WORK_EDITS.map((edit, i) => {
+  const workLead = photos.find(photo => photo.visible && photo.filename === "27-img-0297.jpg") ?? ordered.find(photo => photo.visible);
+  const covers = WORK_EDITS.map(edit => {
     const p = editCover(edit, ordered, photos);
     if (!p) return "";
     return `<a class="work-tile" data-collection="${edit.key}" aria-label="${escapeHtml(edit.label)}" href="${collectionLink(edit)}" ${selectedCoverAttributes(p, edit)}>
-      ${editorialFigure(p, "work-tile__photo", i === 0, (edit.key === "families" || edit.key === "landscapes") ? "(max-width: 759px) 46vw, 30vw" : selectedCoverSizes(WORK_EDITS.length))}
+      ${editorialFigure(p, "work-tile__photo", false, (edit.key === "families" || edit.key === "landscapes") ? "(max-width: 759px) 46vw, 30vw" : selectedCoverSizes(WORK_EDITS.length))}
       <span class="image-label">${edit.label}${icon("arrow-right", 16)}</span></a>`;
   }).join("");
   // Static hosting cannot filter a query on the server. Fragment targets expose
   // the same curated edit and links to its originals when scripting is off.
   const nativeEdits = typeof window === "undefined" ? `<noscript>${WORK_EDITS.map(edit => `
     ${edit.key === "on-location" ? '<span id="edit-studio" aria-hidden="true"></span>' : ""}<section class="native-edit" id="edit-${edit.key}">
-      <header class="section-label"><h2>${edit.label}</h2><a href="./portfolio.html">All work</a></header>
+      <header class="section-label"><h2>${edit.label}</h2><a href="./portfolio.html#collections">All work</a></header>
       <div class="native-edit__photos">${editFrames(edit).map(p => `<a href="${escapeHtml(p.url)}">${editorialFigure(p, "native-edit__frame", false, "(max-width: 759px) 92vw, 24vw")}</a>`).join("")}</div>
     </section>`).join("")}</noscript>` : "";
   return `<section class="page portfolio" data-mobile-layout="${mobileGallery()}">
-    <header class="work-intro${workLead ? " work-intro--featured" : ""}">
-      <div class="work-intro__copy">
-        <h1 class="phead__h">${activeEdit ? activeEdit.label + "." : "Selected work."}</h1>
+    ${activeEdit ? "" : pageHero(workLead, ["Selected", "work."], "./portfolio.html#collections", "Browse collections")}
+    <div class="page-content" id="collections" tabindex="-1">
+      <header class="work-intro">
+        ${activeEdit ? `<h1 class="phead__h">${activeEdit.label}.</h1>` : "<h2>Collections</h2>"}
         <p class="phead__p">${activeEdit && displayed.length === 1 && displayed[0].alt
           ? escapeHtml(displayed[0].alt)
           : "Portraits, families and creative work, photographed on location across Gauteng."}</p>
-      </div>
-      ${editorialFigure(workLead, "work-intro__photo", true, "(max-width: 759px) 92vw, 56vw")}
-    </header>
-    ${activeEdit
-      ? `<nav class="edit-links" aria-label="Work collections"><a href="./portfolio.html">All work</a>${WORK_EDITS.map(edit => `<a href="${collectionLink(edit)}"${activeEdit.key === edit.key ? ' aria-current="page"' : ""}>${edit.label}</a>`).join("")}</nav>`
-      : `<nav class="work-index" aria-label="Browse work by collection">${covers}</nav>`}
-    ${nativeEdits}
-    <div class="section-label"><h2>${activeEdit ? displayed.length === 1 ? "Featured photograph" : activeEdit.label : "All photographs"}</h2><span>${displayed.length} ${displayed.length === 1 ? "photograph" : "photographs"}</span></div>
-    ${displayed.length ? gallery : '<p class="intro-copy">There are no published photographs in this collection yet.</p>'}
-    ${pfBand()}
+      </header>
+      ${activeEdit
+        ? `<nav class="edit-links" aria-label="Work collections"><a href="./portfolio.html#collections">All work</a>${WORK_EDITS.map(edit => `<a href="${collectionLink(edit)}"${activeEdit.key === edit.key ? ' aria-current="page"' : ""}>${edit.label}</a>`).join("")}</nav>`
+        : `<nav class="work-index" aria-label="Browse work by collection">${covers}</nav>`}
+      ${nativeEdits}
+      <div class="section-label"><h2>${activeEdit ? displayed.length === 1 ? "Featured photograph" : activeEdit.label : "All photographs"}</h2><span>${displayed.length} ${displayed.length === 1 ? "photograph" : "photographs"}</span></div>
+      ${displayed.length ? gallery : '<p class="intro-copy">There are no published photographs in this collection yet.</p>'}
+      ${pfBand()}
+    </div>
   </section>`;
 }
 
@@ -637,7 +637,7 @@ export const WALL_MIN_FRAME_PX = 175;
  * break the route's enquiry link. The browser gate checks the destination.
  */
 function pfBand(): string {
-  return homeBand({ heading: "Book a session.", cta: "Enquire about a session", href: "./contact.html" });
+  return homeBand({ heading: "Book a session.", cta: "Enquire about a session", href: "./contact.html#enquiry" });
 }
 
 /** The shared empty state — reachable from home and portfolio alike. */
@@ -698,29 +698,36 @@ function cheapestTier(): { name: string; price: number } | null {
 export function homePage(photos: Photo[]): string {
   const visible = photos.filter(photo => photo.visible);
   const hero = visible.find(photo => photo.filename === SITE.heroPhoto) ?? visible[0];
-  const windblown = hero?.url === "gallery/22-img-0239.jpg";
+  return `<section class="page home">
+    ${pageHero(hero, ["Portraits worth", "keeping."], "./portfolio.html", "Explore the series")}
+  </section>`;
+}
+
+/** Shared full-viewport opening. Only the homepage uses the art-directed wide frame. */
+export function pageHero(hero: Photo | undefined, lines: [string, string], href: string, action: string): string {
+  const jump = href.includes("#");
+  const windblown = !jump && hero?.url === "gallery/22-img-0239.jpg";
   const wideCover = windblown
     ? `<source media="(min-width: 760px) and (min-aspect-ratio: 6/5)" type="image/webp" srcset="./gallery/22-img-0239-home-landscape.webp" />`
     : "";
-  // A tall cover scales from the photograph's height. The 2065:2400 portrait
-  // needs about 86% of the viewport height in pixels across, even on a narrow phone.
-  const sources = hero && (windblown
-    ? wideCover + pictureFor(hero.url, "max(100vw, 86.05svh)", hero.width, "(max-resolution: 1.99dppx)")
-    : pictureFor(hero.url, "100vw", hero.width));
-  const image = hero ? `<figure class="hero__fig${windblown ? " hero__fig--windblown" : ""}"><picture>${sources}
-    <img src="${escapeHtml(windblown ? hero.url : bestDerivative(hero.url, "jpg", hero.width))}" alt="${escapeHtml(hero.alt || "Featured Shutterhaus photograph")}"
-      width="${hero.width || 1200}" height="${hero.height || 1600}" decoding="async" loading="eager" fetchpriority="high" />
+  // A cover must fill both axes. Tall screens can need a source much wider
+  // than the viewport. Keep the original for dense displays and large windows.
+  const width = hero?.width || 1200;
+  const height = hero?.height || 1600;
+  const sizes = `max(100vw, ${Math.ceil(width / height * 10000) / 100}svh)`;
+  const sources = hero && pictureFor(hero.url, sizes, hero.width, "(max-resolution: 1.99dppx) and (max-width: 1600px)");
+  const image = hero ? `<figure class="hero__fig${windblown ? " hero__fig--windblown" : ""}"><picture>${wideCover}${sources}
+    <img src="${escapeHtml(hero.url)}" alt="${escapeHtml(hero.alt || "Featured Shutterhaus photograph")}"
+      width="${width}" height="${height}" decoding="async" loading="eager" fetchpriority="high" />
   </picture></figure>` : "";
 
-  return `<section class="page home">
-    <div class="hero">
-      ${image}
-      <div class="hero__title">
-        <h1 class="hero__h">Portraits worth<br /> keeping.</h1>
-        <a class="hero__explore" href="./portfolio.html">Explore the series
-          ${icon("arrow-right", 18)}
-        </a>
-      </div>
+  return `<div class="hero">
+    ${image}
+    <div class="hero__title">
+      <h1 class="hero__h">${lines.map(escapeHtml).join("<br /> ")}</h1>
+      <a class="hero__explore" href="${escapeHtml(href)}">${escapeHtml(action)}
+        ${icon(jump ? "arrow-down" : "arrow-right", 18)}
+      </a>
     </div>
-  </section>`;
+  </div>`;
 }

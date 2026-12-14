@@ -32,6 +32,7 @@ export const WHATSAPP_PATH =
 /** Dependency-free SVG icons, stroke-based to match the reference chrome. */
 const ICONS = {
   "arrow-right": '<path d="M3 10h13m-5-5 5 5-5 5"/>',
+  "arrow-down": '<path d="M10 3v13m-5-5 5 5 5-5"/>',
   "arrow-left": '<path d="M17 10H4m5-5-5 5 5 5"/>',
   "chevron-down": '<path d="m5 8 5 5 5-5"/>',
   close: '<path d="m5 5 10 10m0-10L5 15"/>',
@@ -109,7 +110,7 @@ export function header(active: string): string {
       <span class="burger__bars" aria-hidden="true"><i></i><i></i><i></i></span>
     </button>
     <nav class="site-nav" id="site-nav" aria-label="Primary">${nav}</nav>
-    <a class="header-book cta cta--btn" href="./contact.html">Book a session ${icon("arrow-right", 18)}</a>
+    <a class="header-book cta cta--btn" href="./contact.html#enquiry">Book a session ${icon("arrow-right", 18)}</a>
     <div class="site-social">${social}</div>
   </header>`;
 }
