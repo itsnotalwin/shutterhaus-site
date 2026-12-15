@@ -106,7 +106,7 @@ html:has(.hero) { --head: clamp(68px, 5.6vw, 84px); scroll-padding-top: calc(var
 }
 .shell:has(.hero) .header-book { gap: 12px; padding: 9px 15px; border-radius: 4px; min-height: 44px; }
 /* Switch the ink over bright skies without darkening the photographs. */
-.shell:has(.hero__fig--windblown, .hero__fig img[src="heroes/img-0396.jpg"]) {
+.shell:has(.hero__fig--windblown) {
   --cover-ink: var(--ink);
   --cover-logo: brightness(0);
 }
@@ -160,12 +160,12 @@ html:has(.hero) { --head: clamp(68px, 5.6vw, 84px); scroll-padding-top: calc(var
    headroom, including when the screen is much wider than the photo. */
 .hero__fig img { object-fit: cover; object-position: var(--cover-focus, center); }
 .home { --cover-focus: 48% 37%; }
-.portfolio { --cover-focus: 53% 24%; }
+.portfolio { --cover-focus: 38% 0%; }
 .about { --cover-focus: 40% 38%; }
 .services { --cover-focus: 50% 43.5%; }
 .contact { --cover-focus: 49% 45%; }
 @media (min-aspect-ratio: 2/1) {
-  .portfolio { --cover-focus: 53% 26%; }
+  .portfolio { --cover-focus: 38% 19%; }
   .about { --cover-focus: 40% 37%; }
   .services { --cover-focus: 50% 49%; }
 }
@@ -199,19 +199,90 @@ html:has(.hero) { --head: clamp(68px, 5.6vw, 84px); scroll-padding-top: calc(var
       pointer-events: none;
     }
   }
-  .hero:has(.hero__fig--windblown, img[src="heroes/img-0396.jpg"]) {
+  .hero:has(.hero__fig--windblown) {
     --title-color: var(--ink);
     --title-shadow: none;
     --button-hover: var(--charcoal);
     --button-ink: var(--paper);
     --button-fill: var(--ink);
   }
-  .portfolio .hero { --title-shadow: 0 1px 4px #fffa, 0 2px 18px #fff7; }
 }
 @media (min-aspect-ratio: 6/5) and (max-width: 1600px) and (max-resolution: 1.5dppx) {
   .hero__fig--windblown::after { background-image: url("/heroes/img-0239-1440w.webp"); }
 }
+/* The browser scrolls a single, full-size picture. Let the heading
+   pass gestures through to it and leave the section link interactive. */
+html.cover-locked { overflow: hidden; overscroll-behavior: none; }
+.cover-locked .hero { min-height: 100dvh; }
+.hero__fig.is-pan {
+  container-type: size;
+  overflow: hidden;
+  scrollbar-width: none;
+  overflow-anchor: none;
+  user-select: none;
+}
+/* While returning through the page, keep wheel and touch on the
+   document until the whole hero is visible again. */
+.cover-locked .hero__fig.is-pan { overflow: auto; overscroll-behavior: none; }
+.hero__fig.is-pan::-webkit-scrollbar { display: none; }
+.hero__fig.is-pan picture {
+  --minimum: calc(100cqh * var(--scale, 1));
+  width: max(100%, var(--minimum) * var(--ratio));
+  height: max(var(--minimum), 100cqw / var(--ratio));
+}
+@media (min-aspect-ratio: 6/5) {
+  .hero__fig--windblown.is-pan picture {
+    --ratio: 1.5;
+    --scale: 1;
+    --crown: initial;
+    top: var(--sky);
+  }
+  .hero__fig--windblown.is-pan img { object-position: 56% 0px; }
+  .hero__fig--windblown.is-pan picture::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--sky)) 0 100%;
+    background: url("/gallery/22-img-0239-home-landscape.webp") center top / 100% auto no-repeat;
+    filter: grayscale(1) brightness(.813);
+  }
+  .hero__fig--windblown.is-pan::after { left: calc(var(--wide) * 614.5 / 1536); }
+}
+.hero__fig.is-pan:has(~ .hero__position:not([hidden])) { cursor: grab; }
+.hero__fig.is-pan:active { cursor: grabbing; }
+.hero__position {
+  appearance: none;
+  position: absolute;
+  z-index: 2;
+  right: var(--cover-pad);
+  bottom: calc(clamp(26px, 5vw, 72px) + var(--sab));
+  margin: 0;
+  width: clamp(64px, 9vw, 108px);
+  height: 44px;
+  background: linear-gradient(#fff9, #fff9) center / 100% 1px no-repeat;
+  filter: drop-shadow(0 1px 2px #000b);
+  cursor: ew-resize;
+}
+.hero__position.is-vertical {
+  writing-mode: vertical-lr;
+  width: 44px;
+  height: clamp(72px, 12vh, 112px);
+  background-size: 1px 100%;
+  cursor: ns-resize;
+}
+.hero__position::-webkit-slider-thumb { appearance: none; width: 10px; height: 10px; border-radius: 50%; background: white; }
+.hero__position::-moz-range-thumb { width: 10px; height: 10px; border-radius: 50%; background: white; border: 0; }
+.hero__position:focus-visible { outline: 2px solid white; }
+@media (max-width: 370px) {
+  .hero__position:not(.is-vertical) { width: 48px; }
+}
+/* The new Work portrait moves between white sky and dark hair. */
+.shell:has(.portfolio .hero, .hero.has-scrolled .hero__fig--windblown) > .site-header:not(.is-solid) {
+  --cover-logo: brightness(0) invert(1);
+  --cover-ink: white;
+  mix-blend-mode: difference;
+}
 .hero__title {
+  pointer-events: none;
   position: relative;
   z-index: 1;
   width: 100%;
@@ -224,6 +295,7 @@ html:has(.hero) { --head: clamp(68px, 5.6vw, 84px); scroll-padding-top: calc(var
   text-shadow: var(--title-shadow, 0 1px 3px rgb(0 0 0 / .55), 0 2px 14px rgb(0 0 0 / .45));
 }
 .hero__explore {
+  pointer-events: auto;
   display: inline-flex;
   align-items: center;
   gap: 18px;

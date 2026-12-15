@@ -575,7 +575,7 @@ export function portfolioPage(photos: Photo[], expanded = false, collection: str
     );
   }
 
-  const workLead = photos.find(photo => photo.visible && photo.filename === "30-img-0396.jpg") ?? ordered.find(photo => photo.visible);
+  const workLead = photos.find(photo => photo.visible && photo.filename === "28-img-0308.jpg") ?? ordered.find(photo => photo.visible);
   const covers = WORK_EDITS.map(edit => {
     const p = editCover(edit, ordered, photos);
     if (!p) return "";
@@ -712,9 +712,9 @@ const coverOriginals = new Map<string, Cover>([
     url: "heroes/img-0239.jpg", width: 3456, height: 5184,
     alt: "A breeze lifts a woman’s hair in the sunlight on a city square.",
   }],
-  ["gallery/30-img-0396.jpg", {
-    url: "heroes/img-0396.jpg", width: 3331, height: 4997,
-    alt: "A woman sits by a railing with one hand behind her head.",
+  ["gallery/28-img-0308.jpg", {
+    url: "heroes/img-0308.jpg", width: 5184, height: 3456,
+    alt: "A close portrait of a woman with windblown hair in bright afternoon light.",
   }],
   ["gallery/18-img-0043.jpg", {
     url: "heroes/img-0043.jpg", width: 3456, height: 5184,
@@ -726,13 +726,26 @@ const coverOriginals = new Map<string, Cover>([
   }],
 ]);
 
+// Crown and chin measured from the top of each original. Reserve enough
+// height on phones to open on the subject while keeping the sky reachable.
+const portraitBounds = new Map<string, [number, number]>([
+  ["heroes/img-0239.jpg", [.265, .525]],
+  ["heroes/img-0308.jpg", [0, .683]],
+  ["heroes/img-0009.jpg", [.28, .51]],
+  ["heroes/img-0043.jpg", [.24, .629]],
+  ["heroes/img-0482.jpg", [.354, .557]],
+]);
+
 function coverImage(photo: Cover, home: boolean): string {
   const hero = coverOriginals.get(photo.url) ?? photo;
   const width = hero.width || 1200;
   const height = hero.height || 1600;
   // With object-fit: cover, a tall screen can display more pixels across
   // the photograph than the viewport is wide.
-  const sizes = `max(100vw, ${Math.ceil(width / height * 10000) / 100}svh)`;
+  const bounds = portraitBounds.get(hero.url);
+  const scale = bounds ? Math.max(1, .89 / (1 - bounds[0])) : 1;
+  const frame = bounds ? ` style="--crown:${bounds[0]};--chin:${bounds[1]};--scale:${scale.toFixed(4)}"` : "";
+  const sizes = `max(100vw, ${Math.ceil(scale * width / height * 10000) / 100}svh)`;
   const wide = home && hero.url === "heroes/img-0239.jpg";
   let sources = wide
     ? '<source media="(min-aspect-ratio: 6/5)" type="image/webp" srcset="./gallery/22-img-0239-home-landscape.webp" />'
@@ -745,7 +758,7 @@ function coverImage(photo: Cover, home: boolean): string {
   } else {
     sources = pictureFor(hero.url, sizes, hero.width, "(max-resolution: 1.99dppx) and (max-width: 1600px)");
   }
-  return `<figure class="hero__fig${wide ? " hero__fig--windblown" : ""}"><picture>${sources}
+  return `<figure class="hero__fig${wide ? " hero__fig--windblown" : ""}"${frame}><picture>${sources}
     <img src="${escapeHtml(hero.url)}"${responsive} alt="${escapeHtml(hero.alt || "Featured Shutterhaus photograph")}"
       width="${width}" height="${height}" decoding="async" loading="eager" fetchpriority="high" />
   </picture></figure>`;

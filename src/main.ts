@@ -9,6 +9,7 @@ import { mergePhotos, fallbackComposition } from "./gallery-model";
 import { setLiveHome } from "./config";
 import { setLiveRows } from "./rows";
 import { mountContactForm } from "./contact-form";
+import { mountHero } from "./hero";
 import { mountNavigation } from "./navigation";
 import { initLightbox, markLoadedImages } from "./lightbox";
 
@@ -155,11 +156,13 @@ async function paint(): Promise<void> {
   markLoadedImages();
   const navigation = mountNavigation(syncHeader);
   closeNav = navigation.close;
-  cleanupPage = navigation.destroy;
+  let unmountHero = mountHero();
+  const teardown = () => { unmountHero(); navigation.destroy(); };
+  cleanupPage = teardown;
   syncHeader();
   if (r === 'contact') {
     const unmountForm = mountContactForm();
-    cleanupPage = () => { unmountForm(); navigation.destroy(); };
+    cleanupPage = () => { unmountForm(); teardown(); };
     return;
   }
 
@@ -196,16 +199,31 @@ async function paint(): Promise<void> {
       // Keep the current photograph on screen until the new published cover is ready.
       const picture = document.createRange().createContextualFragment(body).querySelector('.hero__fig');
       const current = main.querySelector('.hero__fig');
-      if (!picture || picture.outerHTML === current?.outerHTML) return;
+      if (!picture || picture.innerHTML === current?.innerHTML) return;
       const image = picture.querySelector('img')!;
       void image.decode().then(() => {
         if (myPaint !== paintSeq || !main.isConnected) return;
+        unmountHero();
         if (current) current.replaceWith(picture);
         else main.querySelector('.hero')?.prepend(picture);
+        unmountHero = mountHero();
       }).catch(() => { /* Keep the available cover. */ });
       return;
     }
-    main.innerHTML = body;
+    // Keep the native scroll position and any focus on the photograph
+    // across gallery refreshes and mobile layout changes.
+    const cover = main.querySelector('.hero');
+    const fragment = document.createRange().createContextualFragment(body);
+    const nextCover = fragment.querySelector('.hero');
+    const keepCover = cover && nextCover && cover.querySelector('picture')?.innerHTML === nextCover.querySelector('picture')?.innerHTML;
+    if (keepCover) {
+      main.querySelector('.page-content')!.replaceWith(fragment.querySelector('.page-content')!);
+      if (r === 'portfolio') mainGallery()!.dataset.mobileLayout = String(innerWidth <= 760);
+    } else {
+      unmountHero();
+      main.replaceChildren(fragment);
+      unmountHero = mountHero();
+    }
     if (packageChoice) {
       const radio = document.getElementById(packageChoice) as HTMLInputElement | null;
       if (radio) radio.checked = true;

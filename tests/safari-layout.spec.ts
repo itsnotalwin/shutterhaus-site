@@ -35,9 +35,14 @@ for (const viewport of viewports) {
           const outer = frame.getBoundingClientRect();
           return [...frame.querySelectorAll('picture,img,.cell')].flatMap(child => {
             const r = child.getBoundingClientRect();
+            const sky = child.closest('picture') && getComputedStyle(child.closest('picture')!, '::before');
+            const extra = sky && sky.backgroundImage !== 'none' ? parseFloat(sky.height) : 0;
+            const covers = r.left <= outer.left + 1 && r.top - extra <= outer.top + 1 &&
+              r.right >= outer.right - 1 && r.bottom >= outer.bottom - 1;
             const inside = r.left>=outer.left-1 && r.top>=outer.top-1 && r.right<=outer.right+1 && r.bottom<=outer.bottom+1;
             const fills = Math.abs(r.width-outer.width)<=1 && Math.abs(r.height-outer.height)<=1 && Math.abs(r.x-outer.x)<=1 && Math.abs(r.y-outer.y)<=1;
-            return inside && (!fill || fills) ? [] : [{frame:frame.className,child:child.tagName,outer:{x:outer.x,y:outer.y,w:outer.width,h:outer.height},inner:{x:r.x,y:r.y,w:r.width,h:r.height},inside,fills}];
+            const valid = frame.classList.contains('is-pan') ? covers : inside && (!fill || fills);
+            return valid ? [] : [{frame:frame.className,child:child.tagName,outer:{x:outer.x,y:outer.y,w:outer.width,h:outer.height},inner:{x:r.x,y:r.y,w:r.width,h:r.height},inside,fills}];
           });
         }), fill);
         measurements.push({label,violations});

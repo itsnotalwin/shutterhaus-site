@@ -23,9 +23,12 @@ for(const width of [320,390,430,768,1024,1440,1920]) {
    await expect(page.locator('.hero__explore')).toBeInViewport({ratio:1});
    const edges = await portrait.evaluate(image => {
     const {left, top, right, bottom} = image.getBoundingClientRect();
-    return [left, top, innerWidth - right, innerHeight - bottom];
+    // The wide Home cover continues the sky above the source frame.
+    const sky = getComputedStyle(image.closest('picture')!, '::before');
+    const extra = sky.backgroundImage === 'none' ? 0 : parseFloat(sky.height);
+    return [left, top - extra, innerWidth - right, innerHeight - bottom];
    });
-   expect(edges.every(edge => Math.abs(edge) <= 1), `${route} cover gaps: ${edges}`).toBe(true);
+   expect(edges.every(edge => edge <= 1), `${route} cover gaps: ${edges}`).toBe(true);
    await expect(portrait).toHaveCSS('mask-image','none');
    await expect(portrait).toHaveCSS('padding','0px');
    await expect(page.locator('.hero')).toHaveCSS('background-image','none');
@@ -69,14 +72,14 @@ test.describe('high-density portrait cover', () => {
  test.use({viewport:{width:390,height:844},deviceScaleFactor:3});
  test('chooses sharp phone images and uncropped originals on dense large screens', async ({page}) => {
   for (const [route, id, width, height] of [
-    ['index', '0239', 3456, 5184], ['portfolio', '0396', 3331, 4997],
+    ['index', '0239', 3456, 5184], ['portfolio', '0308', 5184, 3456],
     ['about', '0009', 3456, 5184], ['services', '0043', 3456, 5184], ['contact', '0482', 3456, 5184],
   ] as const) {
    await page.setViewportSize({width:390,height:844});
    await page.goto('/' + route + '.html');
    const portrait = page.locator('.hero__fig img');
    const base = new URL('heroes/img-' + id, page.url()).href;
-   await expect(portrait).toHaveJSProperty('currentSrc', base + '-2160w.webp');
+   await expect(portrait).toHaveJSProperty('currentSrc', base + (id === '0308' || id === '0482' ? '.jpg' : '-2160w.webp'));
    await page.setViewportSize({width:1024,height:1366});
    await expect(portrait).toHaveJSProperty('currentSrc', base + '.jpg');
    const dimensions = await portrait.evaluate(async (el: HTMLImageElement) => {
@@ -100,7 +103,7 @@ test('real pinned sources, gallery order and package facts survive',async({page}
  await expect(page.locator('.hero__fig img')).toHaveAttribute('src',"heroes/img-0009.jpg");
  await expect(page.locator('.about__fig img')).toHaveAttribute('src',/55-metal-detector/);
  await page.goto('/portfolio.html');
- await expect(page.locator('.hero__fig img')).toHaveAttribute('src',"heroes/img-0396.jpg");
+ await expect(page.locator('.hero__fig img')).toHaveAttribute('src',"heroes/img-0308.jpg");
  await expect(page.locator('.pf-cell')).toHaveCount(30);
  await page.setViewportSize({width:1440,height:1000});await page.reload();
  const expected=JSON.parse(readFileSync('tests/fixtures/portfolio-order.json','utf8'));
@@ -218,7 +221,7 @@ test('hero portraits keep faces in frame and clear of text and controls', async 
   // Head bounds in the original photo, as fractions from the top left.
   const portraits = {
     index: [.32, .265, .65, .525],
-    portfolio: [.39, .189, .63, .465],
+    portfolio: [.30, .225, .54, .675],
     about: [.32, .28, .54, .51],
     // The closer Sessions portrait fills a wide frame from forehead to chin.
     services: [.35, .37, .66, .629],
@@ -242,6 +245,8 @@ test('hero portraits keep faces in frame and clear of text and controls', async 
         const wide = img.closest('.hero__fig--windblown') && matchMedia('(min-aspect-ratio:6/5)').matches;
         return img.currentSrc.endsWith('home-landscape.webp') === Boolean(wide);
       });
+      // Let the resize observer position the full-size photograph.
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const problems = await page.evaluate(bounds => {
         const img = document.querySelector<HTMLImageElement>('.hero__fig img')!;
         const css = getComputedStyle(img);
@@ -257,7 +262,10 @@ test('hero portraits keep faces in frame and clear of text and controls', async 
         const left = ox + bounds[0]*iw, top = oy + bounds[1]*ih;
         const right = ox + bounds[2]*iw, bottom = oy + bounds[3]*ih;
         const errors = [];
-        if (left < box.left + pad || right > box.left + pad + w || top < 0 || bottom > innerHeight)
+        const crown = parseFloat(css.getPropertyValue('--crown'));
+        if (Number.isFinite(crown) && oy + crown * ih > innerHeight * (innerHeight > innerWidth ? .15 : .10))
+          errors.push('excess headroom');
+        if (left < 0 || right > innerWidth || top < 0 || bottom > innerHeight)
           errors.push('cropped head');
         const overlaps = (r: DOMRect) => r.left < right && r.right > left && r.top < bottom && r.bottom > top;
         const title = document.createRange();

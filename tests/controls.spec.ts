@@ -363,3 +363,64 @@ test('the Work wall opens the full photograph without JavaScript', async ({brows
     await context.close();
   }
 });
+
+test('the photograph stops at both edges and the section waits for its action', async ({page}) => {
+  test.setTimeout(60000);
+  await page.setViewportSize({width:1440,height:900});
+  for (const [route, hash] of Object.entries({
+    index:'', portfolio:'#collections', about:'#story', services:'#packages', contact:'#enquiry',
+  })) {
+    await page.goto('/' + route + '.html');
+    const photo = page.locator('.hero__fig');
+    const button = page.locator('.hero__explore');
+    await expect(page.locator('html')).toHaveClass(/cover-locked/);
+    await page.evaluate(() => document.fonts.ready);
+    const initial = await button.boundingBox();
+    const position = () => photo.evaluate(el => el.scrollTop);
+    const max = await photo.evaluate(el => el.scrollHeight - el.clientHeight);
+    expect(max).toBeGreaterThan(0);
+    if (route === 'portfolio') expect(await position()).toBe(0);
+    await page.mouse.move(700, 400);
+    await page.mouse.wheel(0, 3000);
+    await expect.poll(position).toBe(max);
+    await page.mouse.wheel(0, 3000);
+    await page.keyboard.press('Home');
+    await expect.poll(position).toBe(0);
+    await page.keyboard.press('End');
+    await expect.poll(position).toBe(max);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    expect(await button.boundingBox()).toEqual(initial);
+    if (hash) {
+      await followCover(page,hash);
+      await expect(page.locator('html')).not.toHaveClass(/cover-locked/);
+      await page.goBack();
+      await expect(page.locator('html')).toHaveClass(/cover-locked/);
+      await expect(button).toBeInViewport({ratio:1});
+    }
+  }
+});
+
+test('Work can be panned horizontally on narrow screens and fits exactly at 3:2', async ({page}) => {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/portfolio.html');
+  const photo = page.locator('.hero__fig');
+  const pan = page.getByRole('slider', {name:'Pan photograph'});
+  await expect(pan).toHaveAttribute('aria-orientation','horizontal');
+  const max = await photo.evaluate(el => el.scrollWidth - el.clientWidth);
+  const left = () => photo.evaluate(el => el.scrollLeft);
+  expect(await left()).toBeGreaterThan(0);
+  await page.mouse.move(200,300);
+  await page.mouse.wheel(0,1500);
+  await expect.poll(left).toBe(max);
+  await page.mouse.down();
+  await page.mouse.move(300,300,{steps:4});
+  await page.mouse.up();
+  await expect.poll(left).toBe(max-100);
+  await pan.focus();
+  await page.keyboard.press('Home');
+  await expect.poll(left).toBe(0);
+  await page.setViewportSize({width:1350,height:900});
+  await expect(pan).toBeHidden();
+  await expect(page.locator('html')).toHaveClass(/cover-locked/);
+  await followCover(page,'#collections');
+});

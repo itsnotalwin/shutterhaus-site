@@ -26,7 +26,7 @@ assert.ok(released, `Live domain must serve release ${expected}`);
 console.log(`PASS live release ${expected}`);
 
 const assets = new Set();
-const portraits = { index: '0239', portfolio: '0396', about: '0009', services: '0043', contact: '0482' };
+const portraits = { index: '0239', portfolio: '0308', about: '0009', services: '0043', contact: '0482' };
 for (const route of ['index', 'portfolio', 'about', 'services', 'contact', 'admin']) {
   const html = await (await get(`${route}.html`)).text();
   assert.match(html, /<title>[^<]*Shutterhaus/i, `${route}: page title`);
