@@ -215,7 +215,6 @@ html:has(.hero) { --head: clamp(68px, 5.6vw, 84px); scroll-padding-top: calc(var
 html.cover-locked { overflow: hidden; overscroll-behavior: none; }
 .cover-locked .hero { min-height: 100dvh; }
 .hero__fig.is-pan {
-  container-type: size;
   overflow: hidden;
   scrollbar-width: none;
   overflow-anchor: none;
@@ -226,26 +225,15 @@ html.cover-locked { overflow: hidden; overscroll-behavior: none; }
 .cover-locked .hero__fig.is-pan { overflow: auto; overscroll-behavior: none; }
 .hero__fig.is-pan::-webkit-scrollbar { display: none; }
 .hero__fig.is-pan picture {
-  --minimum: calc(100cqh * var(--scale, 1));
-  width: max(100%, var(--minimum) * var(--ratio));
-  height: max(var(--minimum), 100cqw / var(--ratio));
+  overflow: clip;
+  width: calc(100% + var(--pan-x));
+  height: calc(100% + var(--pan-y));
 }
-@media (min-aspect-ratio: 6/5) {
-  .hero__fig--windblown.is-pan picture {
-    --ratio: 1.5;
-    --scale: 1;
-    --crown: initial;
-    top: var(--sky);
-  }
-  .hero__fig--windblown.is-pan img { object-position: 56% 0px; }
-  .hero__fig--windblown.is-pan picture::before {
-    content: "";
-    position: absolute;
-    inset: calc(-1 * var(--sky)) 0 100%;
-    background: url("/gallery/22-img-0239-home-landscape.webp") center top / 100% auto no-repeat;
-    filter: grayscale(1) brightness(.813);
-  }
-  .hero__fig--windblown.is-pan::after { left: calc(var(--wide) * 614.5 / 1536); }
+.hero__fig.is-pan img {
+  max-width: none;
+  width: var(--photo-width);
+  height: var(--photo-height);
+  inset: var(--photo-top) auto auto var(--photo-left);
 }
 .hero__fig.is-pan:has(~ .hero__position:not([hidden])) { cursor: grab; }
 .hero__fig.is-pan:active { cursor: grabbing; }
@@ -276,7 +264,7 @@ html.cover-locked { overflow: hidden; overscroll-behavior: none; }
   .hero__position:not(.is-vertical) { width: 48px; }
 }
 /* The new Work portrait moves between white sky and dark hair. */
-.shell:has(.portfolio .hero, .hero.has-scrolled .hero__fig--windblown) > .site-header:not(.is-solid) {
+.shell:has(.portfolio .hero) > .site-header:not(.is-solid) {
   --cover-logo: brightness(0) invert(1);
   --cover-ink: white;
   mix-blend-mode: difference;

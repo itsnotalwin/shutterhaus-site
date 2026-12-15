@@ -23,10 +23,7 @@ for(const width of [320,390,430,768,1024,1440,1920]) {
    await expect(page.locator('.hero__explore')).toBeInViewport({ratio:1});
    const edges = await portrait.evaluate(image => {
     const {left, top, right, bottom} = image.getBoundingClientRect();
-    // The wide Home cover continues the sky above the source frame.
-    const sky = getComputedStyle(image.closest('picture')!, '::before');
-    const extra = sky.backgroundImage === 'none' ? 0 : parseFloat(sky.height);
-    return [left, top - extra, innerWidth - right, innerHeight - bottom];
+    return [left, top, innerWidth - right, innerHeight - bottom];
    });
    expect(edges.every(edge => edge <= 1), `${route} cover gaps: ${edges}`).toBe(true);
    await expect(portrait).toHaveCSS('mask-image','none');
@@ -218,14 +215,14 @@ test('collection covers preserve the pictured faces on phones and wide screens',
 });
 
 test('hero portraits keep faces in frame and clear of text and controls', async ({page}) => {
-  // Head bounds in the original photo, as fractions from the top left.
+  // Visible head bounds, crown and eye landmarks in the original files.
   const portraits = {
     index: [.32, .265, .65, .525],
-    portfolio: [.30, .225, .54, .675],
-    about: [.32, .28, .54, .51],
+    portfolio: [.30, .225, .54, .675, 0, .35, .33, .53],
+    about: [.32, .28, .54, .51, .28, .39, .39, .50],
     // The closer Sessions portrait fills a wide frame from forehead to chin.
-    services: [.35, .37, .66, .629],
-    contact: [.40, .354, .60, .557],
+    services: [.35, .37, .66, .629, .24, .45, .44, .65],
+    contact: [.40, .354, .60, .557, .354, .46, .43, .53],
   };
   test.setTimeout(60000);
   const sizes = [[320,568], [390,844], [430,932], [568,320], [844,390], [768,1024],
@@ -262,9 +259,18 @@ test('hero portraits keep faces in frame and clear of text and controls', async 
         const left = ox + bounds[0]*iw, top = oy + bounds[1]*ih;
         const right = ox + bounds[2]*iw, bottom = oy + bounds[3]*ih;
         const errors = [];
-        const crown = parseFloat(css.getPropertyValue('--crown'));
-        if (Number.isFinite(crown) && oy + crown * ih > innerHeight * (innerHeight > innerWidth ? .15 : .10))
-          errors.push('excess headroom');
+        const pan = img.closest('.is-pan');
+        if (pan) {
+          const [, , , , crown, eyes, eyeLeft, eyeRight] = bounds;
+          const dx = pan.scrollWidth - pan.clientWidth, dy = pan.scrollHeight - pan.clientHeight;
+          if (dx && dy) errors.push('unnecessary second scroll axis');
+          if (oy + pan.scrollTop + crown * ih > innerHeight * (innerHeight > innerWidth ? .15 : .10))
+            errors.push('excess headroom');
+          if (ox + pan.scrollLeft + eyeLeft * iw - dx < 0 || ox + pan.scrollLeft + eyeRight * iw > innerWidth)
+            errors.push('eyes cropped at horizontal stop');
+          if (oy + pan.scrollTop + eyes * ih - dy < document.querySelector('.site-header')!.getBoundingClientRect().bottom)
+            errors.push('eyes behind navigation at lower stop');
+        }
         if (left < 0 || right > innerWidth || top < 0 || bottom > innerHeight)
           errors.push('cropped head');
         const overlaps = (r: DOMRect) => r.left < right && r.right > left && r.top < bottom && r.bottom > top;

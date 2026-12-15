@@ -1,3 +1,4 @@
+import { portraitScale } from "./hero";
 import { formatPrice } from "./pricing";
 import { escapeHtml, icon } from "./layout";
 import { SITE } from "./config";
@@ -728,25 +729,13 @@ const coverOriginals = new Map<string, Cover>([
   }],
 ]);
 
-// Crown and chin measured from the top of each original. Reserve enough
-// height on phones to open on the subject while keeping the sky reachable.
-const portraitBounds = new Map<string, [number, number]>([
-  ["heroes/img-0239.jpg", [.265, .525]],
-  ["heroes/img-0308.jpg", [0, .683]],
-  ["heroes/img-0009.jpg", [.28, .51]],
-  ["heroes/img-0043.jpg", [.24, .629]],
-  ["heroes/img-0482.jpg", [.354, .557]],
-]);
-
 function coverImage(photo: Cover, home: boolean): string {
   const hero = coverOriginals.get(photo.url) ?? photo;
   const width = hero.width || 1200;
   const height = hero.height || 1600;
   // With object-fit: cover, a tall screen can display more pixels across
   // the photograph than the viewport is wide.
-  const bounds = portraitBounds.get(hero.url);
-  const scale = bounds ? Math.max(1, .89 / (1 - bounds[0])) : 1;
-  const frame = bounds ? ` style="--crown:${bounds[0]};--chin:${bounds[1]};--scale:${scale.toFixed(4)}"` : "";
+  const scale = home ? 1 : portraitScale(hero.url);
   const sizes = `max(100vw, ${Math.ceil(scale * width / height * 10000) / 100}svh)`;
   const wide = home && hero.url === "heroes/img-0239.jpg";
   let sources = wide
@@ -760,7 +749,7 @@ function coverImage(photo: Cover, home: boolean): string {
   } else {
     sources = pictureFor(hero.url, sizes, hero.width, "(max-resolution: 1.99dppx) and (max-width: 1600px)");
   }
-  return `<figure class="hero__fig${wide ? " hero__fig--windblown" : ""}"${frame}><picture>${sources}
+  return `<figure class="hero__fig${wide ? " hero__fig--windblown" : ""}"><picture>${sources}
     <img src="${escapeHtml(hero.url)}"${responsive} alt="${escapeHtml(hero.alt || "Featured Shutterhaus photograph")}"
       width="${width}" height="${height}" decoding="async" loading="eager" fetchpriority="high" />
   </picture></figure>`;

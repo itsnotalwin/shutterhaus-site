@@ -156,7 +156,7 @@ async function paint(): Promise<void> {
   markLoadedImages();
   const navigation = mountNavigation(syncHeader);
   closeNav = navigation.close;
-  let unmountHero = mountHero();
+  let unmountHero = r === 'home' ? () => {} : mountHero();
   const teardown = () => { unmountHero(); navigation.destroy(); };
   cleanupPage = teardown;
   syncHeader();
@@ -199,14 +199,12 @@ async function paint(): Promise<void> {
       // Keep the current photograph on screen until the new published cover is ready.
       const picture = document.createRange().createContextualFragment(body).querySelector('.hero__fig');
       const current = main.querySelector('.hero__fig');
-      if (!picture || picture.innerHTML === current?.innerHTML) return;
+      if (!picture || picture.outerHTML === current?.outerHTML) return;
       const image = picture.querySelector('img')!;
       void image.decode().then(() => {
         if (myPaint !== paintSeq || !main.isConnected) return;
-        unmountHero();
         if (current) current.replaceWith(picture);
         else main.querySelector('.hero')?.prepend(picture);
-        unmountHero = mountHero();
       }).catch(() => { /* Keep the available cover. */ });
       return;
     }

@@ -368,7 +368,7 @@ test('the photograph stops at both edges and the section waits for its action', 
   test.setTimeout(60000);
   await page.setViewportSize({width:1440,height:900});
   for (const [route, hash] of Object.entries({
-    index:'', portfolio:'#collections', about:'#story', services:'#packages', contact:'#enquiry',
+    portfolio:'#collections', about:'#story', services:'#packages', contact:'#enquiry',
   })) {
     await page.goto('/' + route + '.html');
     const photo = page.locator('.hero__fig');
@@ -390,13 +390,11 @@ test('the photograph stops at both edges and the section waits for its action', 
     await expect.poll(position).toBe(max);
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     expect(await button.boundingBox()).toEqual(initial);
-    if (hash) {
-      await followCover(page,hash);
-      await expect(page.locator('html')).not.toHaveClass(/cover-locked/);
-      await page.goBack();
-      await expect(page.locator('html')).toHaveClass(/cover-locked/);
-      await expect(button).toBeInViewport({ratio:1});
-    }
+    await followCover(page,hash);
+    await expect(page.locator('html')).not.toHaveClass(/cover-locked/);
+    await page.goBack();
+    await expect(page.locator('html')).toHaveClass(/cover-locked/);
+    await expect(button).toBeInViewport({ratio:1});
   }
 });
 
@@ -413,9 +411,9 @@ test('Work can be panned horizontally on narrow screens and fits exactly at 3:2'
   await page.mouse.wheel(0,1500);
   await expect.poll(left).toBe(max);
   await page.mouse.down();
-  await page.mouse.move(300,300,{steps:4});
+  await page.mouse.move(235,300,{steps:4});
   await page.mouse.up();
-  await expect.poll(left).toBe(max-100);
+  await expect.poll(left).toBe(max-35);
   await pan.focus();
   await page.keyboard.press('Home');
   await expect.poll(left).toBe(0);
