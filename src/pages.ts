@@ -603,8 +603,10 @@ export function portfolioPage(photos: Photo[], expanded = false, collection: str
         ? `<nav class="edit-links" aria-label="Work collections"><a href="./portfolio.html#collections">All work</a>${WORK_EDITS.map(edit => `<a href="${collectionLink(edit)}"${activeEdit.key === edit.key ? ' aria-current="page"' : ""}>${edit.label}</a>`).join("")}</nav>`
         : `<nav class="work-index" aria-label="Browse work by collection">${covers}</nav>`}
       ${nativeEdits}
-      <div class="section-label"><h2>${activeEdit ? displayed.length === 1 ? "Featured photograph" : activeEdit.label : "All photographs"}</h2><span>${displayed.length} ${displayed.length === 1 ? "photograph" : "photographs"}</span></div>
-      ${displayed.length ? gallery : '<p class="intro-copy">There are no published photographs in this collection yet.</p>'}
+      <div class="work-gallery">
+        <div class="section-label"><h2>${activeEdit ? displayed.length === 1 ? "Featured photograph" : activeEdit.label : "All photographs"}</h2><span>${displayed.length} ${displayed.length === 1 ? "photograph" : "photographs"}</span></div>
+        ${displayed.length ? gallery : '<p class="intro-copy">There are no published photographs in this collection yet.</p>'}
+      </div>
       ${pfBand()}
     </div>
   </section>`;

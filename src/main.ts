@@ -216,9 +216,16 @@ async function paint(): Promise<void> {
     const fragment = document.createRange().createContextualFragment(body);
     const nextCover = fragment.querySelector('.hero');
     const keepCover = cover && nextCover && cover.querySelector('picture')?.innerHTML === nextCover.querySelector('picture')?.innerHTML;
-    if (keepCover) {
+    if (keepCover && r === 'portfolio') {
+      // Rotating changes the wall, not the collection links a visitor may
+      // already be using. Only replace those links for a changed selection.
+      const index = main.querySelector('.work-index')!;
+      const nextIndex = fragment.querySelector('.work-index')!;
+      if (!index.isEqualNode(nextIndex)) index.replaceWith(nextIndex);
+      main.querySelector('.work-gallery')!.replaceWith(fragment.querySelector('.work-gallery')!);
+      mainGallery()!.dataset.mobileLayout = String(innerWidth <= 760);
+    } else if (keepCover) {
       main.querySelector('.page-content')!.replaceWith(fragment.querySelector('.page-content')!);
-      if (r === 'portfolio') mainGallery()!.dataset.mobileLayout = String(innerWidth <= 760);
     } else {
       unmountHero();
       main.replaceChildren(fragment);

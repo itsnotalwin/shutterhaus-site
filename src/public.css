@@ -351,7 +351,7 @@ html.cover-locked { overflow: hidden; overscroll-behavior: none; }
 .native-edit:target, #edit-studio:target + .native-edit { display: block; scroll-margin-top: calc(var(--head) + var(--sat) + 10px); }
 .native-edit__photos { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(180px,100%),1fr)); align-items: start; gap: var(--gut); }
 .native-edit__photos img { width: 100%; height: auto; }
-.portfolio:has(.native-edit:target, #edit-studio:target) > .page-content > :is(.pf-rows,.pf-more,.section-label) { display: none; }
+.portfolio:has(.native-edit:target, #edit-studio:target) > .page-content > .work-gallery { display: none; }
 .work-intro, .shead { padding-bottom: clamp(26px, 3vw, 44px); }
 .work-intro:has(h1) { padding-top: clamp(32px, 6vw, 96px); }
 .work-intro:has(h2), .shead { display: grid; grid-template-columns: 1fr minmax(0, 47%); align-items: end; gap: 14px 40px; }

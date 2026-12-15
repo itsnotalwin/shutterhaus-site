@@ -424,3 +424,20 @@ test('Work can be panned horizontally on narrow screens and fits exactly at 3:2'
   await expect(page.locator('html')).toHaveClass(/cover-locked/);
   await followCover(page,'#collections');
 });
+
+test('rotating Work preserves the focused collection while the grid changes', async ({page}) => {
+  await page.setViewportSize({width:844, height:390});
+  await page.goto('/portfolio.html');
+  await followCover(page, '#collections');
+  const tile = page.locator('.work-tile').first();
+  await tile.focus();
+  const image = await tile.locator('img').elementHandle();
+  for (const size of [{width:393,height:852}, {width:844,height:390}]) {
+    await page.setViewportSize(size);
+    await expect(page.locator('.pf-more')).toHaveCount(size.width <= 760 ? 1 : 0);
+    await expect(tile).toBeFocused();
+    expect(await image.evaluate(img => img.isConnected)).toBe(true);
+  }
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/collection=portraits/);
+});
